@@ -57,6 +57,17 @@
 	TEST_ASSERT_EQUAL(length(query_match), 1, "Search query did not match target.")
 	TEST_ASSERT_EQUAL(query_match[1], first, "Search query returned wrong entry.")
 
+	// Verify thermal printout and network print record builders.
+	var/obj/item/paper/thermal/receipt = first.build_paper_receipt()
+	TEST_ASSERT(istype(receipt, /obj/item/paper/thermal), "build_paper_receipt() should return /obj/item/paper/thermal.")
+	TEST_ASSERT(receipt.sealed, "Thermal audit printout should be sealed.")
+	qdel(receipt)
+
+	var/datum/computer/file/record/print_record = first.build_print_record()
+	TEST_ASSERT(istype(print_record, /datum/computer/file/record), "build_print_record() should return /datum/computer/file/record.")
+	TEST_ASSERT_EQUAL(length(print_record.fields), 2, "Print record should contain title and body fields.")
+	qdel(print_record)
+
 	qdel(src.log_store)
 	src.log_store = null
 

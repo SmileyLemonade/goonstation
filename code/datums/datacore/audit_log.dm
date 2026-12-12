@@ -148,9 +148,8 @@
 		"details" = src.details,
 	)
 
-/// Formats this entry as an official printed paper audit receipt.
-/datum/audit_log_entry/proc/build_paper_receipt()
-	RETURN_TYPE(/obj/item/paper)
+/// Builds the HTML body for a printed audit receipt.
+/datum/audit_log_entry/proc/format_receipt_html()
 	var/display_date = copytext(src.timestamp, 1, 11) + " " + src.display_time
 	var/change_rows = ""
 	if (src.field)
@@ -162,7 +161,7 @@
 		change_rows += "<tr><td width=\"140px\">DETAILS</td><td>[html_encode(src.details)]</td></tr>"
 
 	var/barcode_id = "AUD-[global.add_zero(src.id, 6)]"
-	var/text = {"\
+	return {"\
 		<font face="Monospace" color="262626">\
 		<center>\
 		<font size="4">NANOTRASEN DATABASE AUDIT RECORD</font><br>\
@@ -189,11 +188,21 @@
 		</font>\
 	"}
 
-	var/obj/item/paper/paper = new()
+/// Formats this entry as an official printed thermal audit printout.
+/datum/audit_log_entry/proc/build_paper_receipt()
+	RETURN_TYPE(/obj/item/paper/thermal)
+	var/obj/item/paper/thermal/paper = new()
 	paper.name = "Database Audit Record #[src.id] ([src.app])"
-	paper.info = text
-	paper.icon_state = "paper"
+	paper.info = src.format_receipt_html()
 	return paper
+
+/// Formats this entry as a computer record file suitable for mainframe network printers.
+/datum/audit_log_entry/proc/build_print_record()
+	RETURN_TYPE(/datum/computer/file/record)
+	var/datum/computer/file/record/print_record = new()
+	print_record.fields += "title=Database Audit Record #[src.id] ([src.app])"
+	print_record.fields += src.format_receipt_html()
+	return print_record
 
 
 /// Append-only, tamper-proof container for database audit log entries.
