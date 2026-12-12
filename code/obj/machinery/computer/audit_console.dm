@@ -13,8 +13,8 @@
 	light_g = 0.7
 	light_b = 1
 
-	/// Currently active app filter (null for all apps).
-	VAR_PRIVATE/filter_app = null
+	/// Currently active database filter (null for all databases).
+	VAR_PRIVATE/filter_database = null
 	/// Currently active action filter (null for all actions).
 	VAR_PRIVATE/filter_action = null
 	/// Currently active free-text search query.
@@ -22,10 +22,15 @@
 	/// Current 1-based pagination index.
 	VAR_PRIVATE/page = 1
 
-	VAR_PRIVATE/static/list/valid_apps = list(
-		"SecMate",
-		"MedTrak",
-		"BankBoss",
+	VAR_PRIVATE/static/list/actions_by_database = list(
+		"General" = list(AUDIT_ACTION_EDIT, AUDIT_ACTION_CREATE, AUDIT_ACTION_DELETE),
+		"Security" = list(AUDIT_ACTION_EDIT, AUDIT_ACTION_CREATE, AUDIT_ACTION_DELETE),
+		"Medical" = list(AUDIT_ACTION_EDIT, AUDIT_ACTION_CREATE, AUDIT_ACTION_DELETE),
+		"Bank" = list(AUDIT_ACTION_EDIT, AUDIT_ACTION_CREATE, AUDIT_ACTION_DELETE, AUDIT_ACTION_BONUS_ISSUE),
+		"Ticket" = list(AUDIT_ACTION_CITATION_ISSUE),
+		"Fine" = list(AUDIT_ACTION_CITATION_ISSUE, AUDIT_ACTION_CITATION_APPROVE),
+		"Arrest Warrant" = list(AUDIT_ACTION_CITATION_ISSUE, AUDIT_ACTION_CITATION_CLOSE),
+		"Budget" = list(AUDIT_ACTION_BUDGET_TRANSFER, AUDIT_ACTION_PAYROLL_TOGGLE),
 	)
 	VAR_PRIVATE/static/list/valid_actions = list(
 		AUDIT_ACTION_EDIT,
@@ -75,14 +80,19 @@
 
 /obj/machinery/computer/audit_console/ui_static_data(mob/user)
 	. = list()
-	.["apps"] = src.valid_apps
+	var/list/databases = list()
+	for (var/db_name as anything in src.actions_by_database)
+		databases += db_name
+
+	.["databases"] = databases
 	.["actions"] = src.valid_actions
+	.["actions_by_database"] = src.actions_by_database
 	.["page_size"] = AUDIT_CONSOLE_PAGE_SIZE
 
 /obj/machinery/computer/audit_console/ui_data(mob/user)
 	. = list()
 	var/datum/audit_log/audit_log = global.get_audit_log()
-	var/list/datum/audit_log_entry/matching = audit_log ? audit_log.get_entries(src.filter_app, src.filter_action, src.search_query) : list()
+	var/list/datum/audit_log_entry/matching = audit_log ? audit_log.get_entries(src.filter_database, src.filter_action, src.search_query) : list()
 
 	var/filtered_count = length(matching)
 	var/total_pages = max(1, ceil(filtered_count / AUDIT_CONSOLE_PAGE_SIZE))
@@ -102,7 +112,7 @@
 	.["filtered_count"] = filtered_count
 	.["page"] = src.page
 	.["total_pages"] = total_pages
-	.["filter_app"] = src.filter_app
+	.["filter_database"] = src.filter_database
 	.["filter_action"] = src.filter_action
 	.["search_query"] = src.search_query
 	.["print_cooldown"] = GET_COOLDOWN(src, "audit_print")
@@ -120,13 +130,16 @@
 
 	switch (action)
 		if ("set_filter")
-			if ("app" in params)
-				var/requested_app = params["app"]
-				src.filter_app = (requested_app in src.valid_apps) ? requested_app : null
+			if ("database" in params)
+				var/requested_db = params["database"]
+				src.filter_database = (requested_db in src.actions_by_database) ? requested_db : null
 
+			var/list/allowed_actions = src.filter_database ? src.actions_by_database[src.filter_database] : src.valid_actions
 			if ("action" in params)
 				var/requested_action = params["action"]
-				src.filter_action = (requested_action in src.valid_actions) ? requested_action : null
+				src.filter_action = (requested_action in allowed_actions) ? requested_action : null
+			else if (src.filter_action && !(src.filter_action in allowed_actions))
+				src.filter_action = null
 
 			if ("query" in params)
 				var/raw_query = istext(params["query"]) ? trimtext(params["query"]) : ""
@@ -136,7 +149,7 @@
 			return TRUE
 
 		if ("clear_filters")
-			src.filter_app = null
+			src.filter_database = null
 			src.filter_action = null
 			src.search_query = ""
 			src.page = 1

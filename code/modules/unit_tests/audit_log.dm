@@ -44,10 +44,10 @@
 	all_entries.Cut()
 	TEST_ASSERT_EQUAL(src.log_store.get_entry_count(), 2, "Mutating returned list affected internal audit log storage.")
 
-	// Verify filtering by app, action, and search query.
-	var/list/datum/audit_log_entry/secmate_only = src.log_store.get_entries(app_filter = "SecMate")
-	TEST_ASSERT_EQUAL(length(secmate_only), 1, "App filter did not narrow results.")
-	TEST_ASSERT_EQUAL(secmate_only[1], first, "App filter returned wrong entry.")
+	// Verify filtering by database, action, and search query.
+	var/list/datum/audit_log_entry/security_only = src.log_store.get_entries(database_filter = "Security")
+	TEST_ASSERT_EQUAL(length(security_only), 1, "Database filter did not narrow results.")
+	TEST_ASSERT_EQUAL(security_only[1], first, "Database filter returned wrong entry.")
 
 	var/list/datum/audit_log_entry/transfer_only = src.log_store.get_entries(action_filter = AUDIT_ACTION_BUDGET_TRANSFER)
 	TEST_ASSERT_EQUAL(length(transfer_only), 1, "Action filter did not narrow results.")

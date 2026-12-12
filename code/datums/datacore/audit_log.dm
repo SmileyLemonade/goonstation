@@ -89,6 +89,11 @@
 	SHOULD_NOT_OVERRIDE(TRUE)
 	return src.app
 
+/// Returns the database name of this entry.
+/datum/audit_log_entry/proc/get_database()
+	SHOULD_NOT_OVERRIDE(TRUE)
+	return src.database
+
 /// Returns the action type of this entry.
 /datum/audit_log_entry/proc/get_action()
 	SHOULD_NOT_OVERRIDE(TRUE)
@@ -248,7 +253,7 @@
 
 /// Returns a new list of matching entries ordered newest-first.
 /// Never returns a direct reference to the internal list.
-/datum/audit_log/proc/get_entries(app_filter = null, action_filter = null, search_query = null)
+/datum/audit_log/proc/get_entries(database_filter = null, action_filter = null, search_query = null)
 	SHOULD_NOT_OVERRIDE(TRUE)
 	RETURN_TYPE(/list/datum/audit_log_entry)
 
@@ -259,7 +264,7 @@
 
 	for (var/i = total, i >= 1, i--)
 		var/datum/audit_log_entry/entry = src.entries[i]
-		if (app_filter && (entry.get_app() != app_filter))
+		if (database_filter && (entry.get_database() != database_filter))
 			continue
 		if (action_filter && (entry.get_action() != action_filter))
 			continue
