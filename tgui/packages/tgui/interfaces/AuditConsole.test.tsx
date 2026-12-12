@@ -17,8 +17,21 @@ describe('AuditConsole', () => {
   beforeEach(() => {
     mockAct.mockReset();
     mockData = {
-      apps: ['SecMate', 'MedTrak', 'BankBoss'],
-      actions: ['EDIT', 'CREATE', 'DELETE'],
+      databases: ['General', 'Security', 'Medical', 'Bank', 'Budget'],
+      actions: [
+        'EDIT',
+        'CREATE',
+        'DELETE',
+        'BUDGET_TRANSFER',
+        'PAYROLL_TOGGLE',
+      ],
+      actions_by_database: {
+        General: ['EDIT', 'CREATE', 'DELETE'],
+        Security: ['EDIT', 'CREATE', 'DELETE'],
+        Medical: ['EDIT', 'CREATE', 'DELETE'],
+        Bank: ['EDIT', 'CREATE', 'DELETE'],
+        Budget: ['BUDGET_TRANSFER', 'PAYROLL_TOGGLE'],
+      },
       page_size: 25,
       entries: [
         {
@@ -43,7 +56,7 @@ describe('AuditConsole', () => {
       filtered_count: 1,
       page: 1,
       total_pages: 1,
-      filter_app: null,
+      filter_database: null,
       filter_action: null,
       search_query: '',
       print_cooldown: 0,

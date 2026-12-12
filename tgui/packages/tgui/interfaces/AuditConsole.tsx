@@ -38,15 +38,16 @@ export interface AuditLogEntry {
 }
 
 export interface AuditConsoleData {
-  apps: string[];
+  databases: string[];
   actions: string[];
+  actions_by_database: Record<string, string[]>;
   page_size: number;
   entries: AuditLogEntry[];
   total_count: number;
   filtered_count: number;
   page: number;
   total_pages: number;
-  filter_app: string | null;
+  filter_database: string | null;
   filter_action: string | null;
   search_query: string;
   print_cooldown: number;
@@ -56,7 +57,7 @@ const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   EDIT: { label: 'Edit', color: 'yellow' },
   CREATE: { label: 'Create', color: 'green' },
   DELETE: { label: 'Delete', color: 'red' },
-  CITATION_ISSUE: { label: 'Citation', color: 'orange' },
+  CITATION_ISSUE: { label: 'Issued', color: 'orange' },
   CITATION_APPROVE: { label: 'Approved', color: 'teal' },
   CITATION_CLOSE: { label: 'Closed', color: 'blue' },
   BUDGET_TRANSFER: { label: 'Transfer', color: 'purple' },
@@ -99,14 +100,15 @@ const renderChangeCell = (entry: AuditLogEntry) => {
 export const AuditConsole = () => {
   const { act, data } = useBackend<AuditConsoleData>();
   const {
-    apps = [],
+    databases = [],
     actions = [],
+    actions_by_database = {},
     entries = [],
     total_count = 0,
     filtered_count = 0,
     page = 1,
     total_pages = 1,
-    filter_app = null,
+    filter_database = null,
     filter_action = null,
     search_query = '',
     print_cooldown = 0,
@@ -118,16 +120,18 @@ export const AuditConsole = () => {
     setQueryInput(search_query);
   }, [search_query]);
 
-  const appOptions = [ALL_OPTION, ...apps];
+  const databaseOptions = [ALL_OPTION, ...databases];
+  const scopedActions =
+    (filter_database && actions_by_database[filter_database]) || actions;
   const actionOptions = [
     { displayText: ALL_OPTION, value: ALL_OPTION },
-    ...actions.map((action) => ({
+    ...scopedActions.map((action) => ({
       displayText: formatAction(action).label,
       value: action,
     })),
   ];
 
-  const hasFilters = Boolean(filter_app || filter_action || search_query);
+  const hasFilters = Boolean(filter_database || filter_action || search_query);
 
   const submitSearch = (value: string) => {
     act('set_filter', { query: value });
@@ -164,17 +168,17 @@ export const AuditConsole = () => {
               <Stack align="center">
                 <Stack.Item>
                   <Box color="label" mr={0.5}>
-                    App:
+                    Database:
                   </Box>
                 </Stack.Item>
                 <Stack.Item>
                   <Dropdown
-                    width="120px"
-                    options={appOptions}
-                    selected={filter_app ?? ALL_OPTION}
+                    width="140px"
+                    options={databaseOptions}
+                    selected={filter_database ?? ALL_OPTION}
                     onSelected={(value) =>
                       act('set_filter', {
-                        app: value === ALL_OPTION ? null : value,
+                        database: value === ALL_OPTION ? null : value,
                       })
                     }
                   />
