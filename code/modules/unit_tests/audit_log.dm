@@ -1,0 +1,81 @@
+/datum/unit_test/audit_log
+	var/datum/audit_log/log_store = null
+
+/datum/unit_test/audit_log/Run()
+	TEST_ASSERT(istype(global.get_audit_log(), /datum/audit_log), "global.get_audit_log() did not return an /datum/audit_log instance.")
+
+	src.log_store = new()
+
+	var/datum/audit_log_entry/first = src.log_store.record_entry(
+		app = "SecMate",
+		action = AUDIT_ACTION_EDIT,
+		actor = "John Doe",
+		actor_job = "Security Officer",
+		terminal_name = "Security computer",
+		location = "Security Wing",
+		database = "Security",
+		target = "Jane Smith (a1b2c3)",
+		field = "Criminal Status",
+		old_value = "None",
+		new_value = "Arrest",
+	)
+	var/datum/audit_log_entry/second = src.log_store.record_entry(
+		app = "BankBoss",
+		action = AUDIT_ACTION_BUDGET_TRANSFER,
+		actor = "Alice Bob",
+		actor_job = "Head of Personnel",
+		terminal_name = "Bank computer",
+		location = "Head of Personnel's Office",
+		database = "Budget",
+		target = "Payroll -> Supply",
+		details = "500cr",
+	)
+
+	TEST_ASSERT_EQUAL(first.get_id(), 1, "First audit entry did not receive sequential ID 1.")
+	TEST_ASSERT_EQUAL(second.get_id(), 2, "Second audit entry did not receive sequential ID 2.")
+	TEST_ASSERT_EQUAL(src.log_store.get_entry_count(), 2, "Audit log entry count did not match recorded entries.")
+	TEST_ASSERT_EQUAL(src.log_store.get_entry_by_id(1), first, "get_entry_by_id(1) did not return first entry.")
+	TEST_ASSERT(isnull(src.log_store.get_entry_by_id(99)), "Out-of-bounds get_entry_by_id() should return null.")
+
+	// Verify newest-first ordering and defensive copy (append-only / tamper-proof).
+	var/list/datum/audit_log_entry/all_entries = src.log_store.get_entries()
+	TEST_ASSERT_EQUAL(length(all_entries), 2, "get_entries() returned wrong count.")
+	TEST_ASSERT_EQUAL(all_entries[1], second, "get_entries() should return entries newest-first.")
+	all_entries.Cut()
+	TEST_ASSERT_EQUAL(src.log_store.get_entry_count(), 2, "Mutating returned list affected internal audit log storage.")
+
+	// Verify filtering by app, action, and search query.
+	var/list/datum/audit_log_entry/secmate_only = src.log_store.get_entries(app_filter = "SecMate")
+	TEST_ASSERT_EQUAL(length(secmate_only), 1, "App filter did not narrow results.")
+	TEST_ASSERT_EQUAL(secmate_only[1], first, "App filter returned wrong entry.")
+
+	var/list/datum/audit_log_entry/transfer_only = src.log_store.get_entries(action_filter = AUDIT_ACTION_BUDGET_TRANSFER)
+	TEST_ASSERT_EQUAL(length(transfer_only), 1, "Action filter did not narrow results.")
+	TEST_ASSERT_EQUAL(transfer_only[1], second, "Action filter returned wrong entry.")
+
+	var/list/datum/audit_log_entry/query_match = src.log_store.get_entries(search_query = "Jane Smith")
+	TEST_ASSERT_EQUAL(length(query_match), 1, "Search query did not match target.")
+	TEST_ASSERT_EQUAL(query_match[1], first, "Search query returned wrong entry.")
+
+	qdel(src.log_store)
+	src.log_store = null
+
+	// Verify Audit Console access control (Forensics access only).
+	var/obj/machinery/computer/audit_console/console = src.allocate(/obj/machinery/computer/audit_console)
+	var/obj/item/card/id/test_card = src.allocate(/obj/item/card/id)
+
+	var/list/allowed_jobs = list("Detective", "Head of Security", "Captain")
+	for (var/job in allowed_jobs)
+		test_card.access = global.get_access(job)
+		TEST_ASSERT(console.check_access(test_card), "Expected [job] to have Audit Console access.")
+
+	var/list/denied_jobs = list(
+		"Nanotrasen Security Consultant",
+		"Security Officer",
+		"Head of Personnel",
+		"Medical Doctor",
+		"Staff Assistant",
+	)
+	for (var/job in denied_jobs)
+		test_card.access = global.get_access(job)
+		TEST_ASSERT(!console.check_access(test_card), "Expected [job] to be denied Audit Console access.")

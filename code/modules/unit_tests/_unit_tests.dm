@@ -38,6 +38,7 @@
 #include "string_prefix_suffix.dm"
 #include "monkey_thunderdome.dm"
 #include "reagent_id_typos.dm"
+#include "audit_log.dm"
 #include "record_database.dm"
 #include "passability_cache.dm"
 #include "bsp.dm"
