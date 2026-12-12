@@ -76,6 +76,10 @@ TYPEINFO(/obj/item/circuitboard)
 	name = "circuit board (security television)"
 	computertype = /obj/machinery/computer/television
 	icon_state = "circuit_security"
+/obj/item/circuitboard/audit_console
+	name = "circuit board (database audit console)"
+	computertype = /obj/machinery/computer/audit_console
+	icon_state = "circuit_security"
 /obj/item/circuitboard/public_tv
 	name = "circuit board (television)"
 	computertype = /obj/machinery/computer/television/public
