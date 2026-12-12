@@ -51,6 +51,10 @@ export interface AuditConsoleData {
   filter_action: string | null;
   search_query: string;
   print_cooldown: number;
+  has_data_link: boolean;
+  print_server_connected: boolean;
+  known_printers: string[];
+  selected_printer: string | null;
 }
 
 const DATABASE_COLORS: Record<string, string> = {
@@ -77,6 +81,7 @@ const ACTION_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 const ALL_OPTION = 'All';
+const LOCAL_PRINTER_OPTION = 'Local Thermal';
 
 const formatAction = (action: string) => {
   return ACTION_LABELS[action] ?? { label: action, color: 'label' };
@@ -127,6 +132,10 @@ export const AuditConsole = () => {
     filter_action = null,
     search_query = '',
     print_cooldown = 0,
+    has_data_link = false,
+    print_server_connected = false,
+    known_printers = [],
+    selected_printer = null,
   } = data;
 
   const [queryInput, setQueryInput] = useState(search_query);
@@ -147,6 +156,7 @@ export const AuditConsole = () => {
   ];
 
   const hasFilters = Boolean(filter_database || filter_action || search_query);
+  const printerOptions = [LOCAL_PRINTER_OPTION, ...known_printers];
 
   const submitSearch = (value: string) => {
     act('set_filter', { query: value });
@@ -251,6 +261,64 @@ export const AuditConsole = () => {
               fill
               scrollable
               title={`Audit Entries (${filtered_count} / ${total_count})`}
+              buttons={
+                <Stack align="center">
+                  <Stack.Item>
+                    <Box color="label" mr={0.5}>
+                      Printer:
+                    </Box>
+                  </Stack.Item>
+                  <Stack.Item>
+                    <Dropdown
+                      width="140px"
+                      disabled={
+                        !print_server_connected || known_printers.length === 0
+                      }
+                      options={printerOptions}
+                      selected={selected_printer ?? LOCAL_PRINTER_OPTION}
+                      onSelected={(value) =>
+                        act('select_printer', {
+                          printer:
+                            value === LOCAL_PRINTER_OPTION ? null : value,
+                        })
+                      }
+                    />
+                  </Stack.Item>
+                  {print_server_connected ? (
+                    <>
+                      <Stack.Item>
+                        <Button
+                          icon="sync"
+                          tooltip="Refresh network printers"
+                          onClick={() => act('refresh_printers')}
+                        />
+                      </Stack.Item>
+                      <Stack.Item>
+                        <Button
+                          icon="unlink"
+                          tooltip="Disconnect from print server"
+                          onClick={() => act('disconnect_print_server')}
+                        />
+                      </Stack.Item>
+                    </>
+                  ) : (
+                    <Stack.Item>
+                      <Button
+                        icon="plug"
+                        disabled={!has_data_link}
+                        tooltip={
+                          has_data_link
+                            ? 'Connect to mainframe print server'
+                            : 'No data terminal linked (using local thermal printer)'
+                        }
+                        onClick={() => act('connect_print_server')}
+                      >
+                        Print Server
+                      </Button>
+                    </Stack.Item>
+                  )}
+                </Stack>
+              }
             >
               {entries.length === 0 ? (
                 <NoticeBox info>
@@ -311,7 +379,11 @@ export const AuditConsole = () => {
                         <Table.Cell collapsing textAlign="right">
                           <Button
                             icon="print"
-                            tooltip="Print official audit receipt"
+                            tooltip={
+                              selected_printer
+                                ? `Print audit record to ${selected_printer}`
+                                : 'Print thermal audit record'
+                            }
                             disabled={print_cooldown > 0}
                             onClick={() => act('print_entry', { id: entry.id })}
                           />

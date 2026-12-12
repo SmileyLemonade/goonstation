@@ -60,6 +60,10 @@ describe('AuditConsole', () => {
       filter_action: null,
       search_query: '',
       print_cooldown: 0,
+      has_data_link: true,
+      print_server_connected: false,
+      known_printers: [],
+      selected_printer: null,
     };
   });
 
@@ -96,5 +100,17 @@ describe('AuditConsole', () => {
     fireEvent.click(printButton!);
 
     expect(mockAct).toHaveBeenCalledWith('print_entry', { id: 1 });
+  });
+
+  it('dispatches connect_print_server when print server button is clicked', () => {
+    const { container } = render(<AuditConsole />);
+
+    const connectButton = container
+      .querySelector('.fa-plug')
+      ?.closest('.Button');
+    expect(connectButton).toBeTruthy();
+    fireEvent.click(connectButton!);
+
+    expect(mockAct).toHaveBeenCalledWith('connect_print_server');
   });
 });
