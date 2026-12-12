@@ -141,6 +141,12 @@
 			src.parent.print_text("<b>Error:</b> Attempted to allocate [bonus_total][CREDIT_SIGN], but payroll budget is only [global.wagesystem.budgets[BUDGET_CAT_PAYROLL]][CREDIT_SIGN].")
 			return
 
+		src.parent.log_audit_action(
+			action = AUDIT_ACTION_BONUS_ISSUE,
+			database = "Bank",
+			target = src.team,
+			details = "[src.amount][CREDIT_SIGN] x [length(bonus_crew)] ([bonus_total][CREDIT_SIGN] total) - [text]",
+		)
 		logTheThing(LOG_STATION, usr, "issued a bonus of [src.amount][CREDIT_SIGN] ([bonus_total][CREDIT_SIGN] total) to team [src.team].")
 		global.command_announcement(
 			"Bonus of [src.amount][CREDIT_SIGN] issued to all [src.team] staff.<br>Reason: [text]",

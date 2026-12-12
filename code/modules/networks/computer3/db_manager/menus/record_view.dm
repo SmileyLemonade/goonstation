@@ -35,4 +35,4 @@
 		src.parent.print_text("<b>Error:</b> Invalid field.")
 		return
 
-	src.parent.switch_menu_to("field_input", db_record, field_data["key"])
+	src.parent.switch_menu_to("field_input", db_record, field_data["key"], field_data["db"])

@@ -50,5 +50,11 @@
 			reason = text,
 		)
 		global.data_core.tickets.add_record(ticket)
+		src.parent.log_audit_action(
+			action = AUDIT_ACTION_CITATION_ISSUE,
+			database = "Ticket",
+			target = src.target,
+			details = "ID [ticket["id"]] - [text]",
+		)
 
 		src.parent.switch_record_group(src.record_group, "record_view", ticket)

@@ -22,4 +22,10 @@
 		return
 
 	src.arrest.close(src.parent.authenticated, src.parent.account.assignment, text)
+	src.parent.log_audit_action(
+		action = AUDIT_ACTION_CITATION_CLOSE,
+		database = "Arrest Warrant",
+		target = src.arrest["target"],
+		details = "ID [src.arrest["id"]] - Resolution: [text]",
+	)
 	src.parent.switch_record_group(src.record_group, "record_view", src.arrest)

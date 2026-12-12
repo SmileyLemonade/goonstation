@@ -51,11 +51,25 @@
 
 			if (global.wagesystem.pay_active)
 				global.wagesystem.pay_active = FALSE
+				src.parent.log_audit_action(
+					action = AUDIT_ACTION_PAYROLL_TOGGLE,
+					database = "Budget",
+					target = "Station Payroll",
+					old_value = "Active",
+					new_value = "Suspended",
+				)
 				logTheThing(LOG_STATION, usr, "has suspended the station payroll.")
 				global.command_alert("The payroll has been suspended until further notice. No further wages will be paid until the payroll is resumed.","Payroll Announcement", alert_origin = ALERT_STATION)
 
 			else
 				global.wagesystem.pay_active = TRUE
+				src.parent.log_audit_action(
+					action = AUDIT_ACTION_PAYROLL_TOGGLE,
+					database = "Budget",
+					target = "Station Payroll",
+					old_value = "Suspended",
+					new_value = "Active",
+				)
 				logTheThing(LOG_STATION, usr, "has resumed the station payroll.")
 				global.command_alert("The payroll has been resumed. Wages will now be paid into employee accounts normally.","Payroll Announcement", alert_origin = ALERT_STATION)
 

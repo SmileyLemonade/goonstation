@@ -58,5 +58,11 @@
 			reason = text,
 		)
 		global.data_core.arrests.add_record(arrest)
+		src.parent.log_audit_action(
+			action = AUDIT_ACTION_CITATION_ISSUE,
+			database = "Arrest Warrant",
+			target = src.target,
+			details = "ID [arrest["id"]] - [text]",
+		)
 
 		src.parent.switch_record_group(src.record_group, "record_view", arrest)

@@ -293,3 +293,34 @@ ABSTRACT_TYPE(/datum/computer/file/terminal_program/db_manager)
 		return TRUE
 
 	return FALSE
+
+/// Records an append-only audit log entry for an action performed in this DB manager app.
+/datum/computer/file/terminal_program/db_manager/proc/log_audit_action(
+	action,
+	database,
+	target,
+	field = null,
+	old_value = null,
+	new_value = null,
+	details = null,
+)
+	SHOULD_NOT_OVERRIDE(TRUE)
+	var/datum/audit_log/audit_log = global.get_audit_log()
+	if (!istype(audit_log))
+		return
+
+	var/area/terminal_area = get_area(src.master)
+	audit_log.record_entry(
+		app = src.name,
+		action = action,
+		actor = src.authenticated || "Unknown",
+		actor_job = src.account?.assignment || "Unknown",
+		terminal_name = src.master?.name || "Unknown Terminal",
+		location = terminal_area?.name || "Unknown",
+		database = database,
+		target = target,
+		field = field,
+		old_value = old_value,
+		new_value = new_value,
+		details = details,
+	)

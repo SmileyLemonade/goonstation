@@ -44,7 +44,15 @@
 	if (src.record == del_record)
 		src.record = null
 
-	logTheThing(LOG_STATION, usr, "deleted [database_id] record [del_record.to_display_string()].")
+	var/del_display = del_record.to_display_string()
+	var/cascade_details = src.record ? null : "Cascaded deletion of all linked personnel records"
+	src.parent.log_audit_action(
+		action = AUDIT_ACTION_DELETE,
+		database = database_id,
+		target = del_display,
+		details = cascade_details,
+	)
+	logTheThing(LOG_STATION, usr, "deleted [database_id] record [del_display].")
 	qdel(del_record)
 
 	if (src.record)

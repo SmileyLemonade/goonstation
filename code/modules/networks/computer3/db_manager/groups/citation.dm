@@ -136,6 +136,12 @@
 				if (SECURITY::TICKET::ERR::FINE_SMALL)
 					menu.parent.print_text("<b>Error:</b> Insufficient access to approve small fines.")
 				if (SECURITY::TICKET::ERR::SUCCESS)
+					menu.parent.log_audit_action(
+						action = AUDIT_ACTION_CITATION_APPROVE,
+						database = "Fine",
+						target = fine["target"],
+						details = "Approved fine [fine["id"]] ([fine["amount"]][CREDIT_SIGN])",
+					)
 					menu.parent.switch_menu_to("record_view", fine)
 
 		if ("c")

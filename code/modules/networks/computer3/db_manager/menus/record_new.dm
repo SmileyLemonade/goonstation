@@ -43,6 +43,11 @@
 	var/datum/db_record/new_record = new database.record_type(src.record)
 	new_record["id"] = src.record["id"]
 	database.add_record(new_record)
+	src.parent.log_audit_action(
+		action = AUDIT_ACTION_CREATE,
+		database = database_id,
+		target = src.record.to_display_string(),
+	)
 
 	var/count = -1 // Take into account the new record.
 	for (var/db_id as anything in linked_records)
