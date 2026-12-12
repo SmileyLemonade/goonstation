@@ -286,6 +286,7 @@
 #include "code\datums\critter_mobs\health\suffocation.dm"
 #include "code\datums\critter_mobs\health\toxin.dm"
 #include "code\datums\critter_mobs\health\wiring.dm"
+#include "code\datums\datacore\audit_log.dm"
 #include "code\datums\datacore\datacore.dm"
 #include "code\datums\datacore\record_database.dm"
 #include "code\datums\datacore\record_fields\_record_field.dm"

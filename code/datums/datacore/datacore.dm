@@ -9,6 +9,7 @@
 	var/datum/record_database/tickets = null
 	var/datum/record_database/fines = null
 	var/datum/record_database/arrests = null
+	var/datum/audit_log/audit_log = null
 
 /datum/datacore/New()
 	. = ..()
@@ -24,6 +25,7 @@
 	src.tickets = new(list("id", "target"), /datum/db_record/citation/ticket)
 	src.fines = new(list("id", "target", "status"), /datum/db_record/citation/fine)
 	src.arrests = new(list("id", "target", "status"), /datum/db_record/citation/arrest)
+	src.audit_log = new()
 
 /datum/datacore/proc/addManifest(mob/living/carbon/human/H, sec_note = "", med_note = "", pda_net_id = null, synd_int_note = "")
 	if (!H?.mind)

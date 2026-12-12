@@ -1,0 +1,284 @@
+#define AUDIT_ACTION_EDIT "EDIT"
+#define AUDIT_ACTION_CREATE "CREATE"
+#define AUDIT_ACTION_DELETE "DELETE"
+#define AUDIT_ACTION_CITATION_ISSUE "CITATION_ISSUE"
+#define AUDIT_ACTION_CITATION_APPROVE "CITATION_APPROVE"
+#define AUDIT_ACTION_CITATION_CLOSE "CITATION_CLOSE"
+#define AUDIT_ACTION_BUDGET_TRANSFER "BUDGET_TRANSFER"
+#define AUDIT_ACTION_PAYROLL_TOGGLE "PAYROLL_TOGGLE"
+#define AUDIT_ACTION_BONUS_ISSUE "BONUS_ISSUE"
+
+/// Returns the active station audit log storage.
+/// Centralized here so storage can be relocated out of `global.data_core` in the future.
+/proc/get_audit_log()
+	RETURN_TYPE(/datum/audit_log)
+	return global.data_core?.audit_log
+
+/// An immutable, append-only entry representing a single database modification.
+/datum/audit_log_entry
+	/// Sequential numeric ID of this entry.
+	VAR_PRIVATE/id = 0
+	/// In-character ISO-8601 timestamp when the action was recorded.
+	VAR_PRIVATE/timestamp = null
+	/// Short HH:MM:SS display time extracted from `timestamp`.
+	VAR_PRIVATE/display_time = null
+	/// Name of the application that performed the action (e.g. SecMate, MedTrak, BankBoss).
+	VAR_PRIVATE/app = null
+	/// Action category constant (AUDIT_ACTION_*).
+	VAR_PRIVATE/action = null
+	/// Registered ID name (or AIUSR) logged into the terminal.
+	VAR_PRIVATE/actor = null
+	/// Assignment of the logged-in ID (or Station AI).
+	VAR_PRIVATE/actor_job = null
+	/// Name of the terminal where the action occurred.
+	VAR_PRIVATE/terminal_name = null
+	/// Area name where the terminal is located.
+	VAR_PRIVATE/location = null
+	/// Target database or record section name (e.g. Security, Medical, Bank, Fine).
+	VAR_PRIVATE/database = null
+	/// Short display string of the affected record or target.
+	VAR_PRIVATE/target = null
+	/// Optional display name of the modified field.
+	VAR_PRIVATE/field = null
+	/// Optional previous value before the edit.
+	VAR_PRIVATE/old_value = null
+	/// Optional new value after the edit.
+	VAR_PRIVATE/new_value = null
+	/// Optional human-readable details or reason.
+	VAR_PRIVATE/details = null
+
+/datum/audit_log_entry/New(
+	id,
+	app,
+	action,
+	actor,
+	actor_job,
+	terminal_name,
+	location,
+	database,
+	target,
+	field = null,
+	old_value = null,
+	new_value = null,
+	details = null,
+)
+	. = ..()
+	src.id = id
+	src.timestamp = global.toIso8601InCharacter(world.timeofday)
+	src.display_time = copytext(src.timestamp, 12, 20)
+	src.app = app || "Unknown"
+	src.action = action || AUDIT_ACTION_EDIT
+	src.actor = actor || "Unknown"
+	src.actor_job = actor_job || "Unknown"
+	src.terminal_name = terminal_name || "Unknown Terminal"
+	src.location = location || "Unknown"
+	src.database = database || "Unknown"
+	src.target = target || "Unknown"
+	src.field = field
+	src.old_value = old_value
+	src.new_value = new_value
+	src.details = details
+
+/// Returns the sequential ID of this entry.
+/datum/audit_log_entry/proc/get_id()
+	SHOULD_NOT_OVERRIDE(TRUE)
+	return src.id
+
+/// Returns the app name of this entry.
+/datum/audit_log_entry/proc/get_app()
+	SHOULD_NOT_OVERRIDE(TRUE)
+	return src.app
+
+/// Returns the action type of this entry.
+/datum/audit_log_entry/proc/get_action()
+	SHOULD_NOT_OVERRIDE(TRUE)
+	return src.action
+
+/// Returns TRUE if any searchable field of this entry contains `query` (case-insensitive).
+/datum/audit_log_entry/proc/matches_query(query)
+	if (!query)
+		return TRUE
+
+	if (findtext(src.actor, query) \
+		|| findtext(src.actor_job, query) \
+		|| findtext(src.target, query) \
+		|| findtext(src.database, query) \
+		|| findtext(src.location, query) \
+		|| findtext(src.terminal_name, query) \
+	)
+		return TRUE
+
+	if (src.field && findtext(src.field, query))
+		return TRUE
+
+	if (src.old_value && findtext(src.old_value, query))
+		return TRUE
+
+	if (src.new_value && findtext(src.new_value, query))
+		return TRUE
+
+	if (src.details && findtext(src.details, query))
+		return TRUE
+
+	return FALSE
+
+/// Serializes this entry into a plain associative list for TGUI.
+/datum/audit_log_entry/proc/to_ui_data()
+	RETURN_TYPE(/list)
+	return list(
+		"id" = src.id,
+		"timestamp" = src.timestamp,
+		"display_time" = src.display_time,
+		"app" = src.app,
+		"action" = src.action,
+		"actor" = src.actor,
+		"actor_job" = src.actor_job,
+		"terminal_name" = src.terminal_name,
+		"location" = src.location,
+		"database" = src.database,
+		"target" = src.target,
+		"field" = src.field,
+		"old_value" = src.old_value,
+		"new_value" = src.new_value,
+		"details" = src.details,
+	)
+
+/// Formats this entry as an official printed paper audit receipt.
+/datum/audit_log_entry/proc/build_paper_receipt()
+	RETURN_TYPE(/obj/item/paper)
+	var/display_date = copytext(src.timestamp, 1, 11) + " " + src.display_time
+	var/change_rows = ""
+	if (src.field)
+		change_rows += "<tr><td width=\"140px\">FIELD</td><td>[html_encode(src.field)]</td></tr>"
+	if (!isnull(src.old_value) || !isnull(src.new_value))
+		change_rows += "<tr><td width=\"140px\">PREVIOUS</td><td>[html_encode("[src.old_value]")]</td></tr>"
+		change_rows += "<tr><td width=\"140px\">NEW VALUE</td><td>[html_encode("[src.new_value]")]</td></tr>"
+	if (src.details)
+		change_rows += "<tr><td width=\"140px\">DETAILS</td><td>[html_encode(src.details)]</td></tr>"
+
+	var/barcode_id = "AUD-[global.add_zero(src.id, 6)]"
+	var/text = {"\
+		<font face="Monospace" color="262626">\
+		<center>\
+		<font size="4">NANOTRASEN DATABASE AUDIT RECORD</font><br>\
+		<font size="3">[global.station_name]</font><br><br>\
+		</center>\
+		------------------------------------------------------<br>\
+		<table width="365px">\
+		<tr><td width="140px">ENTRY ID</td><td>#[src.id]</td></tr>\
+		<tr><td width="140px">TIMESTAMP</td><td>[display_date]</td></tr>\
+		<tr><td width="140px">APPLICATION</td><td>[html_encode(src.app)]</td></tr>\
+		<tr><td width="140px">ACTION</td><td>[html_encode(src.action)]</td></tr>\
+		<tr><td width="140px">DATABASE</td><td>[html_encode(src.database)]</td></tr>\
+		<tr><td width="140px">TARGET</td><td>[html_encode(src.target)]</td></tr>\
+		<tr><td width="140px">CREDENTIALS</td><td>[html_encode(src.actor)] ([html_encode(src.actor_job)])</td></tr>\
+		<tr><td width="140px">TERMINAL</td><td>[html_encode(src.terminal_name)]</td></tr>\
+		<tr><td width="140px">LOCATION</td><td>[html_encode(src.location)]</td></tr>\
+		[change_rows]\
+		</table>\
+		------------------------------------------------------<br>\
+		<center>\
+		<font size="2">VERIFIED APPEND-ONLY AUDIT EXTRACT</font><br>\
+		[global.string_to_barcode(barcode_id, 20, "262626")]\
+		</center>\
+		</font>\
+	"}
+
+	var/obj/item/paper/paper = new()
+	paper.name = "Database Audit Record #[src.id] ([src.app])"
+	paper.info = text
+	paper.icon_state = "paper"
+	return paper
+
+
+/// Append-only, tamper-proof container for database audit log entries.
+/// Exposes no edit, delete, or clear operations.
+/datum/audit_log
+	/// Ordered list of recorded audit log entries (oldest to newest).
+	VAR_PRIVATE/list/datum/audit_log_entry/entries = null
+	/// Next sequential entry ID to assign.
+	VAR_PRIVATE/next_id = 1
+
+/datum/audit_log/New()
+	. = ..()
+	src.entries = list()
+
+/datum/audit_log/disposing()
+	for (var/datum/audit_log_entry/entry as anything in src.entries)
+		qdel(entry)
+
+	src.entries = null
+	. = ..()
+
+/// Appends a new immutable audit entry and returns it.
+/datum/audit_log/proc/record_entry(
+	app,
+	action,
+	actor,
+	actor_job,
+	terminal_name,
+	location,
+	database,
+	target,
+	field = null,
+	old_value = null,
+	new_value = null,
+	details = null,
+)
+	SHOULD_NOT_OVERRIDE(TRUE)
+	RETURN_TYPE(/datum/audit_log_entry)
+
+	var/datum/audit_log_entry/entry = new(
+		id = src.next_id++,
+		app = app,
+		action = action,
+		actor = actor,
+		actor_job = actor_job,
+		terminal_name = terminal_name,
+		location = location,
+		database = database,
+		target = target,
+		field = field,
+		old_value = old_value,
+		new_value = new_value,
+		details = details,
+	)
+	src.entries += entry
+	return entry
+
+/// Returns a new list of matching entries ordered newest-first.
+/// Never returns a direct reference to the internal list.
+/datum/audit_log/proc/get_entries(app_filter = null, action_filter = null, search_query = null)
+	SHOULD_NOT_OVERRIDE(TRUE)
+	RETURN_TYPE(/list/datum/audit_log_entry)
+
+	. = list()
+	var/total = length(src.entries)
+	if (!total)
+		return
+
+	for (var/i = total, i >= 1, i--)
+		var/datum/audit_log_entry/entry = src.entries[i]
+		if (app_filter && (entry.get_app() != app_filter))
+			continue
+		if (action_filter && (entry.get_action() != action_filter))
+			continue
+		if (search_query && !entry.matches_query(search_query))
+			continue
+
+		. += entry
+
+/// Returns the entry with the given sequential ID, or null if not found.
+/datum/audit_log/proc/get_entry_by_id(id)
+	SHOULD_NOT_OVERRIDE(TRUE)
+	RETURN_TYPE(/datum/audit_log_entry)
+
+	if (!isnum(id) || (id < 1) || (id > length(src.entries)))
+		return null
+
+	return src.entries[id]
+
+/// Returns the total number of recorded audit log entries.
+/datum/audit_log/proc/get_entry_count()
+	SHOULD_NOT_OVERRIDE(TRUE)
+	return length(src.entries)
