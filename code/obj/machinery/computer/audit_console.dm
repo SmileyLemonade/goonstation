@@ -51,23 +51,23 @@
 /obj/machinery/computer/audit_console/proc/can_access_logs(mob/user)
 	return src.allowed(user)
 
-/obj/machinery/computer/audit_console/attack_hand(mob/user)
-	if (..())
-		return
-
-	if (!src.can_access_logs(user))
-		boutput(user, SPAN_ALERT("Access denied. Forensics access required."))
-		playsound(src.loc, 'sound/machines/airlock_deny.ogg', 30, 0)
-		return
-
-	src.ui_interact(user)
-
 /obj/machinery/computer/audit_console/emag_act(mob/user, obj/item/card/emag/used_emag)
 	boutput(user, SPAN_ALERT("[src] rejects the cryptographic sequencer; its audit interface is hardware read-only."))
 	playsound(src.loc, 'sound/machines/buzz-two.ogg', 50, 1)
 	return FALSE
 
 /obj/machinery/computer/audit_console/ui_interact(mob/user, datum/tgui/ui)
+	if (src.status & (NOPOWER | BROKEN))
+		return
+
+	if (!isobserver(user) && !src.can_access_logs(user))
+		if (ui)
+			ui.close()
+		else
+			boutput(user, SPAN_ALERT("Access denied. Forensics access required."))
+			playsound(src.loc, 'sound/machines/airlock_deny.ogg', 30, 0)
+		return
+
 	ui = tgui_process.try_update_ui(user, src, ui)
 	if (!ui)
 		ui = new(user, src, "AuditConsole", src.name)
