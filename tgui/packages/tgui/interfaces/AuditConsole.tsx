@@ -53,22 +53,37 @@ export interface AuditConsoleData {
   print_cooldown: number;
 }
 
+const DATABASE_COLORS: Record<string, string> = {
+  General: 'light-grey',
+  Security: 'red',
+  'Arrest Warrant': 'red',
+  Ticket: 'orange',
+  Fine: 'orange',
+  Medical: 'teal',
+  Bank: 'green',
+  Budget: 'green',
+};
+
 const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   EDIT: { label: 'Edit', color: 'yellow' },
   CREATE: { label: 'Create', color: 'green' },
   DELETE: { label: 'Delete', color: 'red' },
-  CITATION_ISSUE: { label: 'Issued', color: 'orange' },
-  CITATION_APPROVE: { label: 'Approved', color: 'teal' },
-  CITATION_CLOSE: { label: 'Closed', color: 'blue' },
-  BUDGET_TRANSFER: { label: 'Transfer', color: 'purple' },
-  PAYROLL_TOGGLE: { label: 'Payroll', color: 'purple' },
-  BONUS_ISSUE: { label: 'Bonus', color: 'teal' },
+  CITATION_ISSUE: { label: 'Issued', color: 'yellow' },
+  CITATION_APPROVE: { label: 'Approved', color: 'green' },
+  CITATION_CLOSE: { label: 'Closed', color: 'yellow' },
+  BUDGET_TRANSFER: { label: 'Transfer', color: 'yellow' },
+  PAYROLL_TOGGLE: { label: 'Payroll', color: 'yellow' },
+  BONUS_ISSUE: { label: 'Bonus', color: 'green' },
 };
 
 const ALL_OPTION = 'All';
 
 const formatAction = (action: string) => {
   return ACTION_LABELS[action] ?? { label: action, color: 'label' };
+};
+
+const getDatabaseColor = (database: string) => {
+  return DATABASE_COLORS[database] ?? 'light-grey';
 };
 
 const renderChangeCell = (entry: AuditLogEntry) => {
@@ -248,7 +263,7 @@ export const AuditConsole = () => {
                   <Table.Row header>
                     <Table.Cell collapsing>#</Table.Cell>
                     <Table.Cell collapsing>Time</Table.Cell>
-                    <Table.Cell collapsing>App</Table.Cell>
+                    <Table.Cell collapsing>Database</Table.Cell>
                     <Table.Cell collapsing>Action</Table.Cell>
                     <Table.Cell>Credentials</Table.Cell>
                     <Table.Cell>Location</Table.Cell>
@@ -266,8 +281,13 @@ export const AuditConsole = () => {
                         <Table.Cell collapsing fontFamily="monospace">
                           {entry.display_time}
                         </Table.Cell>
-                        <Table.Cell collapsing bold>
-                          {entry.app}
+                        <Table.Cell collapsing>
+                          <Box bold color={getDatabaseColor(entry.database)}>
+                            {entry.database}
+                          </Box>
+                          <Box fontSize={0.85} color="label">
+                            {entry.app}
+                          </Box>
                         </Table.Cell>
                         <Table.Cell collapsing>
                           <Box bold color={actionMeta.color}>
@@ -286,12 +306,7 @@ export const AuditConsole = () => {
                             {entry.terminal_name}
                           </Box>
                         </Table.Cell>
-                        <Table.Cell>
-                          <Box>{entry.target}</Box>
-                          <Box fontSize={0.85} color="label">
-                            {entry.database}
-                          </Box>
-                        </Table.Cell>
+                        <Table.Cell>{entry.target}</Table.Cell>
                         <Table.Cell>{renderChangeCell(entry)}</Table.Cell>
                         <Table.Cell collapsing textAlign="right">
                           <Button
