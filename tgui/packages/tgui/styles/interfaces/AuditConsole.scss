@@ -21,6 +21,7 @@ $amber-bright: #ffe0ad;
 $amber-dim: #b98545;
 $amber-header: #3a2710;
 $amber-line: #33230f;
+$amber-divider: #4a3216;
 $amber-hover: #261a0c;
 $amber-selected: #5a3a12;
 
@@ -108,10 +109,14 @@ $recessed: $key-dark $key $key $key-dark;
 
   &__row {
     display: grid;
-    grid-template-columns: 76px minmax(0, 1fr) 170px;
-    gap: 12px;
-    padding: 5px 8px;
+    grid-template-columns: 70px 78px minmax(0, 1fr) 150px;
+    gap: 0 16px;
+    padding: 0 8px;
     overflow-wrap: anywhere;
+
+    > div {
+      padding: 5px 0;
+    }
   }
 
   // The gutter keeps the header aligned with the scrolling entries.
@@ -126,10 +131,12 @@ $recessed: $key-dark $key $key $key-dark;
   &__header {
     flex-shrink: 0;
     margin: 6px 0 2px;
-    padding-top: 2px;
-    padding-bottom: 2px;
     overflow-y: hidden;
     background-color: $amber-header;
+
+    > div {
+      padding: 2px 0;
+    }
   }
 
   &__entries {
@@ -168,8 +175,52 @@ $recessed: $key-dark $key $key $key-dark;
     color: $amber;
   }
 
-  &__subline {
-    padding-left: 16px;
+  // The divider and the icon tie the action to the event instead of the database.
+  & &__event {
+    display: flex;
+    gap: 10px;
+    padding-left: 14px;
+    border-left: 1px solid transparent;
+  }
+
+  &__entry &__event {
+    border-left-color: $amber-divider;
+  }
+
+  &__icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 1px;
+  }
+
+  &__database {
+    &--general {
+      --database-color: #cfc4b2;
+    }
+
+    &--security {
+      --database-color: #ee8f7d;
+    }
+
+    &--medical {
+      --database-color: #7cc4b8;
+    }
+
+    &--finance {
+      --database-color: #a9c873;
+    }
+  }
+
+  &__tag {
+    height: 18px;
+    background-color: var(--database-color);
+    color: $screen;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
 
   &__empty {
@@ -253,6 +304,55 @@ $recessed: $key-dark $key $key $key-dark;
     justify-content: center;
     gap: 6px;
     margin-top: 10px;
+  }
+
+  &__keys {
+    display: flex;
+    gap: 4px;
+    padding: 0 8px 6px;
+  }
+
+  &__key {
+    flex: 1;
+    padding: 4px 2px 5px;
+    background-color: $key;
+    border: 2px solid;
+    border-color: $raised;
+    border-radius: 2px;
+    color: $casing-text;
+    cursor: var(--cursor-pointer);
+    font: inherit;
+
+    &:hover {
+      background-color: color.adjust($key, $lightness: 5%);
+    }
+
+    &:focus-visible {
+      outline: 1px solid $casing-text;
+    }
+
+    &:active,
+    &--pressed {
+      border-color: $key-dark $key-light $key-light $key-dark;
+    }
+
+    &--pressed {
+      background-color: color.adjust($key, $lightness: -8%);
+    }
+  }
+
+  &__lamp {
+    display: block;
+    height: 5px;
+    margin: 0 8px 4px;
+    background-color: var(--database-color);
+    border: 1px solid #111;
+    opacity: 0.45;
+  }
+
+  &__key--pressed &__lamp {
+    box-shadow: 0 0 5px var(--database-color);
+    opacity: 1;
   }
 
   &__controls {

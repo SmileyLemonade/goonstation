@@ -44,7 +44,8 @@ const baseEntry: AuditLogEntry = {
 
 const noChange = { field: null, old_value: null, new_value: null };
 
-const getRow = () => screen.getAllByRole('button', { pressed: false })[0];
+const getRow = () =>
+  document.querySelector<HTMLElement>('.AuditConsole__entry')!;
 
 describe('AuditConsole', () => {
   afterEach(cleanup);
@@ -170,6 +171,36 @@ describe('AuditConsole', () => {
 
     fireEvent.click(screen.getByText('Tear off'));
     expect(screen.queryByText('Entry #1')).toBeNull();
+  });
+
+  it('tags entries with their database and draws an icon for the action', () => {
+    mockData.entries = [
+      baseEntry,
+      { ...baseEntry, id: 2, database: 'Arrest Warrant' },
+    ];
+    const { container } = render(<AuditConsole />);
+
+    const tags = container.querySelectorAll('.AuditConsole__tag');
+    expect([...tags].map((tag) => tag.textContent)).toEqual([
+      'Security',
+      'Warrant',
+    ]);
+    const icon = getRow().querySelector('.AuditConsole__icon path');
+    expect(icon?.getAttribute('d')).toBeTruthy();
+  });
+
+  it('filters by database when a key is pressed, and clears it again', () => {
+    const { rerender } = render(<AuditConsole />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Medical' }));
+    expect(mockAct).toHaveBeenCalledWith('set_filter', { database: 'Medical' });
+
+    mockData = { ...mockData, filter_database: 'Medical' };
+    rerender(<AuditConsole />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Medical', pressed: true }),
+    );
+    expect(mockAct).toHaveBeenLastCalledWith('set_filter', { database: null });
   });
 
   it('shows empty state when no entries exist', () => {

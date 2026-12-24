@@ -69,6 +69,140 @@ const ACTION_LABELS: Record<string, string> = {
   BONUS_ISSUE: 'Bonus',
 };
 
+// Databases of the same department share a color, see AuditConsole.scss
+const DATABASE_DEPARTMENTS: Record<string, string> = {
+  General: 'general',
+  Security: 'security',
+  Ticket: 'security',
+  Fine: 'security',
+  'Arrest Warrant': 'security',
+  Medical: 'medical',
+  Bank: 'finance',
+  Budget: 'finance',
+};
+
+const getDatabaseClass = (database: string) =>
+  `AuditConsole__database--${DATABASE_DEPARTMENTS[database] ?? 'general'}`;
+
+const getDatabaseLabel = (database: string) =>
+  database === 'Arrest Warrant' ? 'Warrant' : database;
+
+const ICON_SIZE = 8;
+// 8x8 bitmaps, one string per row, so they look drawn by the terminal itself.
+// prettier-ignore
+const ACTION_ICONS: Record<string, string[]> = {
+  // Pencil
+  EDIT: [
+    '.....##.',
+    '....####',
+    '...####.',
+    '..####..',
+    '.####...',
+    '####....',
+    '###.....',
+    '#.......',
+  ],
+  // Plus
+  CREATE: [
+    '...##...',
+    '...##...',
+    '...##...',
+    '########',
+    '########',
+    '...##...',
+    '...##...',
+    '...##...',
+  ],
+  // Bin
+  DELETE: [
+    '..####..',
+    '########',
+    '........',
+    '.######.',
+    '.#.##.#.',
+    '.#.##.#.',
+    '.#.##.#.',
+    '.######.',
+  ],
+  // Document
+  CITATION_ISSUE: [
+    '######..',
+    '#....##.',
+    '#.##.###',
+    '#......#',
+    '#.####.#',
+    '#......#',
+    '#.####.#',
+    '########',
+  ],
+  // Tick
+  CITATION_APPROVE: [
+    '........',
+    '.......#',
+    '......##',
+    '#....##.',
+    '##..##..',
+    '.####...',
+    '..##....',
+    '........',
+  ],
+  // Ticked document
+  CITATION_CLOSE: [
+    '######..',
+    '#....#..',
+    '#.##.#..',
+    '#.......',
+    '#......#',
+    '#..#..##',
+    '#..####.',
+    '##..##..',
+  ],
+  // Opposing arrows
+  BUDGET_TRANSFER: [
+    '.....#..',
+    '.....##.',
+    '########',
+    '.....##.',
+    '..#..#..',
+    '.##.....',
+    '########',
+    '.##.....',
+  ],
+  // Coin
+  BONUS_ISSUE: [
+    '..####..',
+    '.#....#.',
+    '#..##..#',
+    '#.#....#',
+    '#.#....#',
+    '#..##..#',
+    '.#....#.',
+    '..####..',
+  ],
+  // Pause
+  PAYROLL_SUSPEND: [
+    '###..###',
+    '###..###',
+    '###..###',
+    '###..###',
+    '###..###',
+    '###..###',
+    '###..###',
+    '###..###',
+  ],
+  // Play
+  PAYROLL_RESUME: [
+    '.##.....',
+    '.####...',
+    '.######.',
+    '.#######',
+    '.#######',
+    '.######.',
+    '.####...',
+    '.##.....',
+  ],
+};
+
 const ALL_ACTIONS = 'All actions';
 const ALL_DATABASES = 'All databases';
 const LOCAL_PRINTER_OPTION = 'Local Thermal';
@@ -155,6 +289,33 @@ const EventSentence = (props: EntryProps) => {
   }
 };
 
+const getIconKey = ({ action, new_value }: AuditLogEntry) => {
+  if (action === 'PAYROLL_TOGGLE') {
+    return new_value === 'Suspended' ? 'PAYROLL_SUSPEND' : 'PAYROLL_RESUME';
+  }
+  return action;
+};
+
+const ActionIcon = (props: EntryProps) => {
+  const bitmap = ACTION_ICONS[getIconKey(props.entry)] ?? [];
+  const path = bitmap
+    .flatMap((row, y) =>
+      [...row].map((pixel, x) => (pixel === '#' ? `M${x} ${y}h1v1h-1z` : '')),
+    )
+    .join('');
+
+  return (
+    <svg
+      className="AuditConsole__icon"
+      viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`}
+      shapeRendering="crispEdges"
+      aria-hidden
+    >
+      <path d={path} fill="currentColor" />
+    </svg>
+  );
+};
+
 /** The labelled line underneath the sentence: what changed, or why. */
 const getSubline = (entry: AuditLogEntry) => {
   const { action, details, field, new_value, old_value, reason } = entry;
@@ -213,14 +374,23 @@ const EntryRow = (props: EntryRowProps) => {
     >
       <div className="AuditConsole__dim">{entry.display_time}</div>
       <div>
-        <div>
-          <EventSentence entry={entry} />
+        <div
+          className={classes([
+            'AuditConsole__tag',
+            getDatabaseClass(entry.database),
+          ])}
+        >
+          {getDatabaseLabel(entry.database)}
         </div>
-        {!!subline && (
-          <div className="AuditConsole__dim AuditConsole__subline">
-            {subline}
+      </div>
+      <div className="AuditConsole__event">
+        <ActionIcon entry={entry} />
+        <div>
+          <div>
+            <EventSentence entry={entry} />
           </div>
-        )}
+          {!!subline && <div className="AuditConsole__dim">{subline}</div>}
+        </div>
       </div>
       <div>{entry.actor}</div>
     </div>
@@ -312,7 +482,8 @@ const Screen = (props: {
         </div>
         <div className="AuditConsole__row AuditConsole__header">
           <div>Time</div>
-          <div>Event</div>
+          <div>Database</div>
+          <div className="AuditConsole__event">Event</div>
           <div>Logged in as</div>
         </div>
         <div className="AuditConsole__entries">
@@ -350,10 +521,41 @@ const Screen = (props: {
   );
 };
 
+/** Doubles as the legend for the colored database tags. */
+const DatabaseKeys = () => {
+  const { act, data } = useBackend<AuditConsoleData>();
+  const { databases = [], filter_database } = data;
+
+  return (
+    <div className="AuditConsole__keys">
+      {databases.map((database) => {
+        const pressed = database === filter_database;
+        return (
+          <button
+            key={database}
+            type="button"
+            className={classes([
+              'AuditConsole__key',
+              pressed && 'AuditConsole__key--pressed',
+              getDatabaseClass(database),
+            ])}
+            aria-pressed={pressed}
+            onClick={() =>
+              act('set_filter', { database: pressed ? null : database })
+            }
+          >
+            <span className="AuditConsole__lamp" />
+            {getDatabaseLabel(database)}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 const FilterControls = () => {
   const { act, data } = useBackend<AuditConsoleData>();
   const {
-    databases = [],
     actions = [],
     actions_by_database = {},
     filter_database,
@@ -373,17 +575,6 @@ const FilterControls = () => {
 
   return (
     <div className="AuditConsole__controlGroup">
-      <Dropdown
-        over
-        width="125px"
-        options={[ALL_DATABASES, ...databases]}
-        selected={filter_database ?? ALL_DATABASES}
-        onSelected={(value) =>
-          act('set_filter', {
-            database: value === ALL_DATABASES ? null : value,
-          })
-        }
-      />
       <Dropdown
         over
         width="110px"
@@ -523,6 +714,7 @@ export const AuditConsole = () => {
               <PaperSlip entry={selected} onTearOff={() => setSelected(null)} />
             )}
           </div>
+          <DatabaseKeys />
           <div className="AuditConsole__controls">
             <FilterControls />
             <PrinterControls />
