@@ -191,8 +191,7 @@ describe('AuditConsole', () => {
       'Security',
       'Warrant',
     ]);
-    const icon = getRow().querySelector('.AuditConsole__icon path');
-    expect(icon?.getAttribute('d')).toBeTruthy();
+    expect(getRow().querySelector('.AuditConsole__icon--edit')).toBeTruthy();
   });
 
   it('filters by database when a key is pressed, and clears it again', () => {

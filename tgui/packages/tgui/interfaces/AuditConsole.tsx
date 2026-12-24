@@ -88,122 +88,6 @@ const getDatabaseClass = (database: string) =>
 const getDatabaseLabel = (database: string) =>
   database === 'Arrest Warrant' ? 'Warrant' : database;
 
-const ICON_SIZE = 8;
-// 8x8 bitmaps, one string per row, so they look drawn by the terminal itself.
-// prettier-ignore
-const ACTION_ICONS: Record<string, string[]> = {
-  // Pencil
-  EDIT: [
-    '.....##.',
-    '....####',
-    '...####.',
-    '..####..',
-    '.####...',
-    '####....',
-    '###.....',
-    '#.......',
-  ],
-  // Plus
-  CREATE: [
-    '...##...',
-    '...##...',
-    '...##...',
-    '########',
-    '########',
-    '...##...',
-    '...##...',
-    '...##...',
-  ],
-  // Bin
-  DELETE: [
-    '..####..',
-    '########',
-    '........',
-    '.######.',
-    '.#.##.#.',
-    '.#.##.#.',
-    '.#.##.#.',
-    '.######.',
-  ],
-  // Document
-  CITATION_ISSUE: [
-    '######..',
-    '#....##.',
-    '#.##.###',
-    '#......#',
-    '#.####.#',
-    '#......#',
-    '#.####.#',
-    '########',
-  ],
-  // Tick
-  CITATION_APPROVE: [
-    '........',
-    '.......#',
-    '......##',
-    '#....##.',
-    '##..##..',
-    '.####...',
-    '..##....',
-    '........',
-  ],
-  // Ticked document
-  CITATION_CLOSE: [
-    '######..',
-    '#....#..',
-    '#.##.#..',
-    '#.......',
-    '#......#',
-    '#..#..##',
-    '#..####.',
-    '##..##..',
-  ],
-  // Opposing arrows
-  BUDGET_TRANSFER: [
-    '.....#..',
-    '.....##.',
-    '########',
-    '.....##.',
-    '..#..#..',
-    '.##.....',
-    '########',
-    '.##.....',
-  ],
-  // Coin
-  BONUS_ISSUE: [
-    '..####..',
-    '.#....#.',
-    '#..##..#',
-    '#.#....#',
-    '#.#....#',
-    '#..##..#',
-    '.#....#.',
-    '..####..',
-  ],
-  // Pause
-  PAYROLL_SUSPEND: [
-    '###..###',
-    '###..###',
-    '###..###',
-    '###..###',
-    '###..###',
-    '###..###',
-    '###..###',
-    '###..###',
-  ],
-  // Play
-  PAYROLL_RESUME: [
-    '.##.....',
-    '.####...',
-    '.######.',
-    '.#######',
-    '.#######',
-    '.######.',
-    '.####...',
-    '.##.....',
-  ],
-};
-
 const ALL_ACTIONS = 'All actions';
 const ALL_DATABASES = 'All databases';
 const LOCAL_PRINTER_OPTION = 'Local Thermal';
@@ -297,25 +181,14 @@ const getIconKey = ({ action, new_value }: AuditLogEntry) => {
   return action;
 };
 
-const ActionIcon = (props: EntryProps) => {
-  const bitmap = ACTION_ICONS[getIconKey(props.entry)] ?? [];
-  const path = bitmap
-    .flatMap((row, y) =>
-      [...row].map((pixel, x) => (pixel === '#' ? `M${x} ${y}h1v1h-1z` : '')),
-    )
-    .join('');
-
-  return (
-    <svg
-      className="AuditConsole__icon"
-      viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`}
-      shapeRendering="crispEdges"
-      aria-hidden
-    >
-      <path d={path} fill="currentColor" />
-    </svg>
-  );
-};
+const ActionIcon = (props: EntryProps) => (
+  <div
+    className={classes([
+      'AuditConsole__icon',
+      `AuditConsole__icon--${getIconKey(props.entry).toLowerCase()}`,
+    ])}
+  />
+);
 
 /** The labelled line underneath the sentence: what changed, or why. */
 const getSubline = (entry: AuditLogEntry) => {
