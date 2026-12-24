@@ -34,7 +34,8 @@ export interface AuditLogEntry {
   amount: string | null;
   reason: string | null;
   details: string | null;
-  detail_rows: AuditDetailRow[];
+  title: string;
+  sections: AuditDetailRow[][];
 }
 
 export interface AuditConsoleData {
@@ -401,24 +402,41 @@ interface PaperSlipProps extends EntryProps {
   onTearOff: () => void;
 }
 
+// Longer rows put the value below the label, so that it can use the full width.
+const MAX_ROW_LENGTH = 25;
+
+const PaperRow = ({ label, value }: AuditDetailRow) => (
+  <div
+    className={classes([
+      'AuditConsole__paperRow',
+      label.length + value.length > MAX_ROW_LENGTH &&
+        'AuditConsole__paperRow--stacked',
+    ])}
+  >
+    <div className="AuditConsole__paperLabel">{label}</div>
+    <div>{value}</div>
+  </div>
+);
+
 const PaperSlip = (props: PaperSlipProps) => {
   const { act, data } = useBackend<AuditConsoleData>();
   const { entry, onTearOff } = props;
   const { print_cooldown, selected_printer } = data;
-  const rows = [
-    ...entry.detail_rows,
-    { label: 'Time', value: entry.display_time },
-  ];
 
   return (
     <div className="AuditConsole__slip">
       <div className="AuditConsole__slot" />
       <div className="AuditConsole__paper">
-        <div className="AuditConsole__paperTitle">Entry #{entry.id}</div>
-        {rows.map(({ label, value }) => (
-          <div className="AuditConsole__paperRow" key={label}>
-            <div className="AuditConsole__paperLabel">{label}</div>
-            <div>{value}</div>
+        <div className="AuditConsole__paperRow">
+          <div>Entry #{entry.id}</div>
+          <div>{entry.display_time}</div>
+        </div>
+        {entry.sections.map((rows, index) => (
+          <div className="AuditConsole__paperSection" key={index}>
+            {index === 0 && <b>{entry.title}</b>}
+            {rows.map((row) => (
+              <PaperRow key={row.label} {...row} />
+            ))}
           </div>
         ))}
       </div>

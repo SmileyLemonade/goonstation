@@ -35,10 +35,15 @@ const baseEntry: AuditLogEntry = {
   amount: null,
   reason: null,
   details: null,
-  detail_rows: [
-    { label: 'Record', value: 'a1b2c3: Jane Smith' },
-    { label: 'Logged in as', value: 'John Doe, Security Officer' },
-    { label: 'Location', value: 'Security Wing' },
+  title: 'Record edited',
+  sections: [
+    [{ label: 'Database', value: 'Security' }],
+    [{ label: 'Record', value: 'a1b2c3: Jane Smith' }],
+    [
+      { label: 'Logged in as', value: 'John Doe' },
+      { label: '', value: 'Security Officer' },
+      { label: 'Location', value: 'Security Wing' },
+    ],
   ],
 };
 
@@ -166,7 +171,8 @@ describe('AuditConsole', () => {
 
     fireEvent.click(getRow());
     expect(screen.getByText('Entry #1')).toBeDefined();
-    expect(screen.getByText('John Doe, Security Officer')).toBeDefined();
+    expect(screen.getByText('Record edited')).toBeDefined();
+    expect(screen.getByText('Security Officer')).toBeDefined();
     expect(screen.getByText('Security Wing')).toBeDefined();
 
     fireEvent.click(screen.getByText('Tear off'));

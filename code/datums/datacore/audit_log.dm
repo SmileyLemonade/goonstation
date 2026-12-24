@@ -11,6 +11,9 @@
 /// Separates the source and destination budgets in the target of an AUDIT_ACTION_BUDGET_TRANSFER entry.
 #define AUDIT_TRANSFER_SEPARATOR " -> "
 
+/// Rows longer than this many characters print their value below the label instead of beside it.
+#define AUDIT_RECEIPT_ROW_LENGTH 46
+
 /// Returns the active station audit log storage.
 /// Centralized here so storage can be relocated out of `global.data_core` in the future.
 /proc/get_audit_log()
@@ -144,6 +147,29 @@
 
 	return FALSE
 
+/// Returns a short readable summary of what happened.
+/datum/audit_log_entry/proc/get_title()
+	switch (src.action)
+		if (AUDIT_ACTION_EDIT)
+			return "Record edited"
+		if (AUDIT_ACTION_CREATE)
+			return "Record created"
+		if (AUDIT_ACTION_DELETE)
+			return "Record deleted"
+		if (AUDIT_ACTION_CITATION_ISSUE)
+			return "[capitalize(lowertext(src.database))] issued"
+		if (AUDIT_ACTION_CITATION_APPROVE)
+			return "[capitalize(lowertext(src.database))] approved"
+		if (AUDIT_ACTION_CITATION_CLOSE)
+			return "[capitalize(lowertext(src.database))] closed"
+		if (AUDIT_ACTION_BUDGET_TRANSFER)
+			return "Budget transfer"
+		if (AUDIT_ACTION_PAYROLL_TOGGLE)
+			return (src.new_value == "Suspended") ? "Payroll suspended" : "Payroll resumed"
+		if (AUDIT_ACTION_BONUS_ISSUE)
+			return "Bonus issued"
+	return src.action
+
 /// Returns the label describing what `target` is for this kind of entry.
 /datum/audit_log_entry/proc/get_target_label()
 	PRIVATE_PROC(TRUE)
@@ -156,9 +182,9 @@
 			return "Setting"
 	return "Record"
 
-/// Returns the ordered label/value rows describing this entry.
-/// Shared by the console's paper slip and the printed receipt so that both always match.
+/// Returns the ordered label/value rows describing what was changed.
 /datum/audit_log_entry/proc/get_detail_rows()
+	PRIVATE_PROC(TRUE)
 	RETURN_TYPE(/list)
 	. = list()
 	var/list/budgets = (src.action == AUDIT_ACTION_BUDGET_TRANSFER) ? splittext(src.target, AUDIT_TRANSFER_SEPARATOR) : null
@@ -180,10 +206,28 @@
 	if (src.details)
 		. += list(list("label" = "Details", "value" = src.details))
 
-	. += list(list("label" = "Logged in as", "value" = "[src.actor], [src.actor_job]"))
-	. += list(list("label" = "Location", "value" = src.location))
-	. += list(list("label" = "Terminal", "value" = src.terminal_name))
-	. += list(list("label" = "Program", "value" = src.app))
+/// Returns the ordered label/value rows describing who made the change and where.
+/datum/audit_log_entry/proc/get_source_rows()
+	PRIVATE_PROC(TRUE)
+	RETURN_TYPE(/list)
+	return list(
+		list("label" = "Logged in as", "value" = src.actor),
+		// Unlabelled, as it continues the row above.
+		list("label" = "", "value" = src.actor_job),
+		list("label" = "Location", "value" = src.location),
+		list("label" = "Terminal", "value" = src.terminal_name),
+		list("label" = "Program", "value" = src.app),
+	)
+
+/// Returns the groups of label/value rows describing this entry.
+/// Shared by the console's paper slip and the printed receipt so that both always match.
+/datum/audit_log_entry/proc/get_sections()
+	RETURN_TYPE(/list)
+	return list(
+		list(list("label" = "Database", "value" = src.database)),
+		src.get_detail_rows(),
+		src.get_source_rows(),
+	)
 
 /// Serializes this entry into a plain associative list for TGUI.
 /datum/audit_log_entry/proc/to_ui_data()
@@ -206,37 +250,44 @@
 		"amount" = src.amount,
 		"reason" = src.reason,
 		"details" = src.details,
-		"detail_rows" = src.get_detail_rows(),
+		"title" = src.get_title(),
+		"sections" = src.get_sections(),
 	)
 
 /// Builds the HTML body for a printed audit receipt.
 /datum/audit_log_entry/proc/format_receipt_html()
 	var/display_date = copytext(src.timestamp, 1, 11) + " " + src.display_time
-	var/detail_rows = ""
-	for (var/list/row as anything in src.get_detail_rows())
-		detail_rows += "<tr><td width=\"140px\">[uppertext(row["label"])]</td><td>[html_encode(row["value"])]</td></tr>"
+	var/divider = "<div style=\"border-top: 1px dashed #262626; margin: 5px 0\"></div>"
+	var/list/sections = list()
+	for (var/list/rows as anything in src.get_sections())
+		var/section = "<table width=\"365px\">"
+		for (var/list/row as anything in rows)
+			var/value = html_encode("[row["value"]]")
+			if (length_char(row["label"]) + length_char("[row["value"]]") > AUDIT_RECEIPT_ROW_LENGTH)
+				section += "<tr><td colspan=\"2\">[row["label"]]<br>[value]</td></tr>"
+			else
+				section += "<tr><td>[row["label"]]</td><td style=\"text-align: right\">[value]</td></tr>"
+		sections += "[section]</table>"
 
 	var/barcode_id = "AUD-[global.add_zero(src.id, 6)]"
 	return {"\
+		<div style="width: 365px; margin: 0 auto">\
 		<font face="Monospace" color="262626">\
 		<center>\
 		<font size="4">NANOTRASEN DATABASE AUDIT RECORD</font><br>\
 		<font size="3">[global.station_name]</font><br><br>\
 		</center>\
-		------------------------------------------------------<br>\
-		<table width="365px">\
-		<tr><td width="140px">ENTRY ID</td><td>#[src.id]</td></tr>\
-		<tr><td width="140px">TIMESTAMP</td><td>[display_date]</td></tr>\
-		<tr><td width="140px">ACTION</td><td>[html_encode(src.action)]</td></tr>\
-		<tr><td width="140px">DATABASE</td><td>[html_encode(src.database)]</td></tr>\
-		[detail_rows]\
-		</table>\
-		------------------------------------------------------<br>\
+		<table width="365px"><tr><td>Entry #[src.id]</td><td style="text-align: right">[display_date]</td></tr></table>\
+		[divider]\
+		<div style="padding: 0 3px"><b>[html_encode(src.get_title())]</b></div>\
+		[jointext(sections, divider)]\
+		[divider]\
 		<center>\
 		<font size="2">VERIFIED APPEND-ONLY AUDIT EXTRACT</font><br>\
 		[global.string_to_barcode(barcode_id, 20, "262626")]\
 		</center>\
 		</font>\
+		</div>\
 	"}
 
 /// Formats this entry as an official printed thermal audit printout.

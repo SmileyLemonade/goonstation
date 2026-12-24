@@ -353,19 +353,29 @@ $recessed: $key-dark $key $key $key-dark;
     user-select: text;
   }
 
-  &__paperTitle {
-    margin-bottom: 6px;
-    padding-bottom: 6px;
-    border-bottom: 1px dashed #8a7f66;
-    font-weight: bold;
-    text-align: center;
+  &__paperSection {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px dashed #8a7f66;
   }
 
   &__paperRow {
-    display: grid;
-    grid-template-columns: 90px minmax(0, 1fr);
-    gap: 6px;
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
     overflow-wrap: anywhere;
+
+    > :last-child {
+      text-align: right;
+    }
+
+    &--stacked {
+      display: block;
+
+      > :last-child {
+        text-align: left;
+      }
+    }
   }
 
   &__paperLabel {

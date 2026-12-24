@@ -63,16 +63,20 @@
 	TEST_ASSERT_EQUAL(query_match[1], second, "Reason search returned wrong entry.")
 
 	// Verify the labelled rows shared by the console slip and the printed receipt.
-	var/list/expected_rows = list("From" = "Payroll", "To" = "Supply", "Amount" = "500cr", "Reason" = "Supply shortage", "Logged in as" = "Alice Bob, Head of Personnel")
+	var/list/expected_rows = list("From" = "Payroll", "To" = "Supply", "Amount" = "500cr", "Reason" = "Supply shortage", "Logged in as" = "Alice Bob", "Location" = "Head of Personnel's Office")
 	var/list/actual_rows = list()
-	for (var/list/row as anything in second.get_detail_rows())
-		actual_rows[row["label"]] = row["value"]
+	for (var/list/rows as anything in second.get_sections())
+		for (var/list/row as anything in rows)
+			actual_rows[row["label"]] = row["value"]
 	for (var/label in expected_rows)
 		TEST_ASSERT_EQUAL(actual_rows[label], expected_rows[label], "Unexpected value for detail row \"[label]\".")
+	TEST_ASSERT_EQUAL(first.get_title(), "Record edited", "Edit entry has the wrong title.")
+	TEST_ASSERT_EQUAL(second.get_title(), "Budget transfer", "Budget transfer entry has the wrong title.")
 
 	// Verify thermal printout and network print record builders.
 	var/obj/item/paper/thermal/receipt = first.build_paper_receipt()
 	TEST_ASSERT(istype(receipt, /obj/item/paper/thermal), "build_paper_receipt() should return /obj/item/paper/thermal.")
+	TEST_ASSERT(findtext(receipt.info, "Record edited"), "Thermal audit printout should contain the entry title.")
 	TEST_ASSERT(receipt.sealed, "Thermal audit printout should be sealed.")
 	qdel(receipt)
 
