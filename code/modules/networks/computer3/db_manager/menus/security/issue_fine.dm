@@ -90,6 +90,8 @@
 			action = AUDIT_ACTION_CITATION_ISSUE,
 			database = "Fine",
 			target = src.target,
-			details = "ID [fine["id"]] - [src.amount][CREDIT_SIGN][approved ? " (Auto-approved)" : ""] - [text]",
+			amount = "[src.amount][CREDIT_SIGN]",
+			reason = text,
+			details = "Fine ID [fine["id"]][approved ? ", auto-approved" : ""]",
 		)
 		src.parent.switch_record_group(src.record_group, "record_view", fine)

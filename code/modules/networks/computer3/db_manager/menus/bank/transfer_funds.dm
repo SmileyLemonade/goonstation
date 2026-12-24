@@ -72,8 +72,8 @@
 		src.parent.log_audit_action(
 			action = AUDIT_ACTION_BUDGET_TRANSFER,
 			database = "Budget",
-			target = "[src.budgets[src.transfer_from]] -> [src.budgets[src.transfer_to]]",
-			details = "[amount][CREDIT_SIGN]",
+			target = "[src.budgets[src.transfer_from]][AUDIT_TRANSFER_SEPARATOR][src.budgets[src.transfer_to]]",
+			amount = "[amount][CREDIT_SIGN]",
 		)
 		logTheThing(LOG_STATION, usr, "has transferred [amount][CREDIT_SIGN] from the [src.budgets[src.transfer_from]] budget to the [src.budgets[src.transfer_to]] budget.")
 

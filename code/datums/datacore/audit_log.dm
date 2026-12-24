@@ -8,6 +8,9 @@
 #define AUDIT_ACTION_PAYROLL_TOGGLE "PAYROLL_TOGGLE"
 #define AUDIT_ACTION_BONUS_ISSUE "BONUS_ISSUE"
 
+/// Separates the source and destination budgets in the target of an AUDIT_ACTION_BUDGET_TRANSFER entry.
+#define AUDIT_TRANSFER_SEPARATOR " -> "
+
 /// Returns the active station audit log storage.
 /// Centralized here so storage can be relocated out of `global.data_core` in the future.
 /proc/get_audit_log()
@@ -44,7 +47,11 @@
 	VAR_PRIVATE/old_value = null
 	/// Optional new value after the edit.
 	VAR_PRIVATE/new_value = null
-	/// Optional human-readable details or reason.
+	/// Optional display string of the money involved.
+	VAR_PRIVATE/amount = null
+	/// Optional reason (or resolution) entered by the user.
+	VAR_PRIVATE/reason = null
+	/// Optional additional human-readable details.
 	VAR_PRIVATE/details = null
 
 /datum/audit_log_entry/New(
@@ -60,6 +67,8 @@
 	field = null,
 	old_value = null,
 	new_value = null,
+	amount = null,
+	reason = null,
 	details = null,
 )
 	. = ..()
@@ -77,6 +86,8 @@
 	src.field = field
 	src.old_value = old_value
 	src.new_value = new_value
+	src.amount = amount
+	src.reason = reason
 	src.details = details
 
 /// Returns the sequential ID of this entry.
@@ -122,6 +133,12 @@
 	if (src.new_value && findtext(src.new_value, query))
 		return TRUE
 
+	if (src.amount && findtext(src.amount, query))
+		return TRUE
+
+	if (src.reason && findtext(src.reason, query))
+		return TRUE
+
 	if (src.details && findtext(src.details, query))
 		return TRUE
 
@@ -145,6 +162,8 @@
 		"field" = src.field,
 		"old_value" = src.old_value,
 		"new_value" = src.new_value,
+		"amount" = src.amount,
+		"reason" = src.reason,
 		"details" = src.details,
 	)
 
@@ -237,6 +256,8 @@
 	field = null,
 	old_value = null,
 	new_value = null,
+	amount = null,
+	reason = null,
 	details = null,
 )
 	SHOULD_NOT_OVERRIDE(TRUE)
@@ -255,6 +276,8 @@
 		field = field,
 		old_value = old_value,
 		new_value = new_value,
+		amount = amount,
+		reason = reason,
 		details = details,
 	)
 	src.entries += entry

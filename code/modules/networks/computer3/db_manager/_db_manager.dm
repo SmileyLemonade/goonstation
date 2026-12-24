@@ -302,6 +302,8 @@ ABSTRACT_TYPE(/datum/computer/file/terminal_program/db_manager)
 	field = null,
 	old_value = null,
 	new_value = null,
+	amount = null,
+	reason = null,
 	details = null,
 )
 	SHOULD_NOT_OVERRIDE(TRUE)
@@ -322,5 +324,7 @@ ABSTRACT_TYPE(/datum/computer/file/terminal_program/db_manager)
 		field = field,
 		old_value = old_value,
 		new_value = new_value,
+		amount = amount,
+		reason = reason,
 		details = details,
 	)

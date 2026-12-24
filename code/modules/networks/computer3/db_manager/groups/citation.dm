@@ -140,7 +140,8 @@
 						action = AUDIT_ACTION_CITATION_APPROVE,
 						database = "Fine",
 						target = fine["target"],
-						details = "Approved fine [fine["id"]] ([fine["amount"]][CREDIT_SIGN])",
+						amount = "[fine["amount"]][CREDIT_SIGN]",
+						details = "Fine ID [fine["id"]]",
 					)
 					menu.parent.switch_menu_to("record_view", fine)
 

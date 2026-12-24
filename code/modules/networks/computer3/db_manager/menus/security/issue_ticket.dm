@@ -54,7 +54,8 @@
 			action = AUDIT_ACTION_CITATION_ISSUE,
 			database = "Ticket",
 			target = src.target,
-			details = "ID [ticket["id"]] - [text]",
+			reason = text,
+			details = "Ticket ID [ticket["id"]]",
 		)
 
 		src.parent.switch_record_group(src.record_group, "record_view", ticket)

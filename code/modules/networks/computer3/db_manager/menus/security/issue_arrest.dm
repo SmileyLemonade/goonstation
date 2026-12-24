@@ -62,7 +62,8 @@
 			action = AUDIT_ACTION_CITATION_ISSUE,
 			database = "Arrest Warrant",
 			target = src.target,
-			details = "ID [arrest["id"]] - [text]",
+			reason = text,
+			details = "Warrant ID [arrest["id"]]",
 		)
 
 		src.parent.switch_record_group(src.record_group, "record_view", arrest)

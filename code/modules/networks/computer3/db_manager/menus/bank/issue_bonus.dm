@@ -145,7 +145,9 @@
 			action = AUDIT_ACTION_BONUS_ISSUE,
 			database = "Bank",
 			target = src.team,
-			details = "[src.amount][CREDIT_SIGN] x [length(bonus_crew)] ([bonus_total][CREDIT_SIGN] total) - [text]",
+			amount = "[src.amount][CREDIT_SIGN] each",
+			reason = text,
+			details = "[length(bonus_crew)] crewmembers, [bonus_total][CREDIT_SIGN] total",
 		)
 		logTheThing(LOG_STATION, usr, "issued a bonus of [src.amount][CREDIT_SIGN] ([bonus_total][CREDIT_SIGN] total) to team [src.team].")
 		global.command_announcement(
