@@ -28,7 +28,8 @@
 		location = "Head of Personnel's Office",
 		database = "Budget",
 		target = "Payroll -> Supply",
-		details = "500cr",
+		amount = "500cr",
+		reason = "Supply shortage",
 	)
 
 	TEST_ASSERT_EQUAL(first.get_id(), 1, "First audit entry did not receive sequential ID 1.")
@@ -56,6 +57,18 @@
 	var/list/datum/audit_log_entry/query_match = src.log_store.get_entries(search_query = "Jane Smith")
 	TEST_ASSERT_EQUAL(length(query_match), 1, "Search query did not match target.")
 	TEST_ASSERT_EQUAL(query_match[1], first, "Search query returned wrong entry.")
+
+	query_match = src.log_store.get_entries(search_query = "shortage")
+	TEST_ASSERT_EQUAL(length(query_match), 1, "Search query did not match reason.")
+	TEST_ASSERT_EQUAL(query_match[1], second, "Reason search returned wrong entry.")
+
+	// Verify the labelled rows shared by the console slip and the printed receipt.
+	var/list/expected_rows = list("From" = "Payroll", "To" = "Supply", "Amount" = "500cr", "Reason" = "Supply shortage", "Logged in as" = "Alice Bob, Head of Personnel")
+	var/list/actual_rows = list()
+	for (var/list/row as anything in second.get_detail_rows())
+		actual_rows[row["label"]] = row["value"]
+	for (var/label in expected_rows)
+		TEST_ASSERT_EQUAL(actual_rows[label], expected_rows[label], "Unexpected value for detail row \"[label]\".")
 
 	// Verify thermal printout and network print record builders.
 	var/obj/item/paper/thermal/receipt = first.build_paper_receipt()
