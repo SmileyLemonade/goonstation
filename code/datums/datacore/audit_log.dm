@@ -144,6 +144,47 @@
 
 	return FALSE
 
+/// Returns the label describing what `target` is for this kind of entry.
+/datum/audit_log_entry/proc/get_target_label()
+	PRIVATE_PROC(TRUE)
+	switch (src.action)
+		if (AUDIT_ACTION_CITATION_ISSUE, AUDIT_ACTION_CITATION_APPROVE, AUDIT_ACTION_CITATION_CLOSE)
+			return "Recipient"
+		if (AUDIT_ACTION_BONUS_ISSUE)
+			return "Team"
+		if (AUDIT_ACTION_PAYROLL_TOGGLE)
+			return "Setting"
+	return "Record"
+
+/// Returns the ordered label/value rows describing this entry.
+/// Shared by the console's paper slip and the printed receipt so that both always match.
+/datum/audit_log_entry/proc/get_detail_rows()
+	RETURN_TYPE(/list)
+	. = list()
+	var/list/budgets = (src.action == AUDIT_ACTION_BUDGET_TRANSFER) ? splittext(src.target, AUDIT_TRANSFER_SEPARATOR) : null
+	if (length(budgets) == 2)
+		. += list(list("label" = "From", "value" = budgets[1]))
+		. += list(list("label" = "To", "value" = budgets[2]))
+	else
+		. += list(list("label" = src.get_target_label(), "value" = src.target))
+
+	if (src.field)
+		. += list(list("label" = "Field", "value" = src.field))
+	if (!isnull(src.old_value) || !isnull(src.new_value))
+		. += list(list("label" = "Before", "value" = isnull(src.old_value) ? "None" : "[src.old_value]"))
+		. += list(list("label" = "After", "value" = isnull(src.new_value) ? "None" : "[src.new_value]"))
+	if (src.amount)
+		. += list(list("label" = "Amount", "value" = src.amount))
+	if (src.reason)
+		. += list(list("label" = (src.action == AUDIT_ACTION_CITATION_CLOSE) ? "Resolution" : "Reason", "value" = src.reason))
+	if (src.details)
+		. += list(list("label" = "Details", "value" = src.details))
+
+	. += list(list("label" = "Logged in as", "value" = "[src.actor], [src.actor_job]"))
+	. += list(list("label" = "Location", "value" = src.location))
+	. += list(list("label" = "Terminal", "value" = src.terminal_name))
+	. += list(list("label" = "Program", "value" = src.app))
+
 /// Serializes this entry into a plain associative list for TGUI.
 /datum/audit_log_entry/proc/to_ui_data()
 	RETURN_TYPE(/list)
@@ -165,19 +206,15 @@
 		"amount" = src.amount,
 		"reason" = src.reason,
 		"details" = src.details,
+		"detail_rows" = src.get_detail_rows(),
 	)
 
 /// Builds the HTML body for a printed audit receipt.
 /datum/audit_log_entry/proc/format_receipt_html()
 	var/display_date = copytext(src.timestamp, 1, 11) + " " + src.display_time
-	var/change_rows = ""
-	if (src.field)
-		change_rows += "<tr><td width=\"140px\">FIELD</td><td>[html_encode(src.field)]</td></tr>"
-	if (!isnull(src.old_value) || !isnull(src.new_value))
-		change_rows += "<tr><td width=\"140px\">PREVIOUS</td><td>[html_encode("[src.old_value]")]</td></tr>"
-		change_rows += "<tr><td width=\"140px\">NEW VALUE</td><td>[html_encode("[src.new_value]")]</td></tr>"
-	if (src.details)
-		change_rows += "<tr><td width=\"140px\">DETAILS</td><td>[html_encode(src.details)]</td></tr>"
+	var/detail_rows = ""
+	for (var/list/row as anything in src.get_detail_rows())
+		detail_rows += "<tr><td width=\"140px\">[uppertext(row["label"])]</td><td>[html_encode(row["value"])]</td></tr>"
 
 	var/barcode_id = "AUD-[global.add_zero(src.id, 6)]"
 	return {"\
@@ -190,14 +227,9 @@
 		<table width="365px">\
 		<tr><td width="140px">ENTRY ID</td><td>#[src.id]</td></tr>\
 		<tr><td width="140px">TIMESTAMP</td><td>[display_date]</td></tr>\
-		<tr><td width="140px">APPLICATION</td><td>[html_encode(src.app)]</td></tr>\
 		<tr><td width="140px">ACTION</td><td>[html_encode(src.action)]</td></tr>\
 		<tr><td width="140px">DATABASE</td><td>[html_encode(src.database)]</td></tr>\
-		<tr><td width="140px">TARGET</td><td>[html_encode(src.target)]</td></tr>\
-		<tr><td width="140px">CREDENTIALS</td><td>[html_encode(src.actor)] ([html_encode(src.actor_job)])</td></tr>\
-		<tr><td width="140px">TERMINAL</td><td>[html_encode(src.terminal_name)]</td></tr>\
-		<tr><td width="140px">LOCATION</td><td>[html_encode(src.location)]</td></tr>\
-		[change_rows]\
+		[detail_rows]\
 		</table>\
 		------------------------------------------------------<br>\
 		<center>\
