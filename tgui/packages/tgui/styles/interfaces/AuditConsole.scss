@@ -16,6 +16,8 @@ $bezel: #161b22;
 
 // Amber screen, one hue at several brightness levels
 $screen: #17100a;
+$screen-center: #22170c;
+$screen-edge: #0d0905;
 $amber: #f0a94e;
 $amber-bright: #ffe0ad;
 $amber-dim: #b98545;
@@ -74,31 +76,101 @@ $recessed: $key-dark $key $key $key-dark;
     flex: 1;
     gap: 10px;
     min-height: 0;
-    padding: 8px;
+    padding: 6px 8px;
   }
 
   &__bezel {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-width: 0;
-    padding: 6px;
+    padding: 6px 6px 3px;
     background-color: $bezel;
     border: 2px solid;
     border-color: $recessed;
     border-radius: 8px;
   }
 
-  &__screen {
+  &__frame {
     display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 3px 4px 0;
+  }
+
+  &__brand {
+    padding: 2px 9px 3px;
+    background: linear-gradient(#c3cad2, #8d97a3 48%, #a9b2bc 52%, #77818d);
+    border: 1px solid;
+    border-color: #dfe5ea #3a424c #3a424c #dfe5ea;
+    border-radius: 2px;
+    box-shadow: 0 1px 2px #000;
+    color: #20262e;
+    font-family: 'Arial Black', Arial, sans-serif;
+    font-size: 10px;
+    font-style: italic;
+    font-weight: 900;
+    letter-spacing: 1px;
+    line-height: 1;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+    text-transform: uppercase;
+    user-select: none;
+  }
+
+  &__screw {
+    width: 10px;
+    height: 10px;
+    background: linear-gradient(
+      45deg,
+      $key-light 42%,
+      $key-dark 42% 58%,
+      $key-light 58%
+    );
+    border: 1px solid #0e1116;
+    border-radius: 50%;
+  }
+
+  &__screen {
+    position: relative;
+    display: flex;
+    flex: 1;
     flex-direction: column;
-    height: 100%;
-    padding: 8px 6px;
-    background-color: $screen;
+    min-height: 0;
+    padding: 7px 10px 5px;
+    overflow: hidden;
+    background: radial-gradient(
+      ellipse at 50% 45%,
+      $screen-center 0%,
+      $screen 60%,
+      $screen-edge 100%
+    );
     border: 2px solid #000;
-    border-radius: 10px;
+    border-radius: 14px;
+    box-shadow: inset 0 0 40px #000;
     color: $amber;
     font-family: var(--font-family-mono);
     font-size: 13px;
     line-height: 1.45;
+
+    // Glass reflection and faint, static scanlines.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(
+          160deg,
+          rgba(255, 240, 215, 0.05) 0 22%,
+          transparent 22.2%
+        ),
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.13) 0 1px,
+          transparent 1px 3px
+        );
+      pointer-events: none;
+    }
   }
 
   &__status {
@@ -115,7 +187,7 @@ $recessed: $key-dark $key $key $key-dark;
     overflow-wrap: anywhere;
 
     > div {
-      padding: 5px 0;
+      padding: 3px 0;
     }
   }
 
@@ -130,7 +202,7 @@ $recessed: $key-dark $key $key $key-dark;
 
   &__header {
     flex-shrink: 0;
-    margin: 6px 0 2px;
+    margin: 4px 0 1px;
     overflow-y: hidden;
     background-color: $amber-header;
 
@@ -150,6 +222,7 @@ $recessed: $key-dark $key $key $key-dark;
 
     b {
       color: $amber-bright;
+      text-shadow: 0 0 6px rgba($amber, 0.45);
     }
 
     &:hover {
@@ -214,7 +287,8 @@ $recessed: $key-dark $key $key $key-dark;
 
   &__tag {
     height: 18px;
-    background-color: var(--database-color);
+    // Dimmer than the key lamps so that names stay the brightest thing on screen.
+    background-color: color-mix(in srgb, var(--database-color) 80%, #{$screen});
     color: $screen;
     font-size: 12px;
     line-height: 18px;
@@ -231,7 +305,7 @@ $recessed: $key-dark $key $key $key-dark;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 7px 8px 0;
+    padding: 3px 8px 0;
     white-space: nowrap;
   }
 

@@ -517,6 +517,11 @@ const Screen = (props: {
           />
         </div>
       </div>
+      <div className="AuditConsole__frame">
+        <div className="AuditConsole__screw" />
+        <div className="AuditConsole__brand">Thinktronic</div>
+        <div className="AuditConsole__screw" />
+      </div>
     </div>
   );
 };
