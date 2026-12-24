@@ -1,0 +1,299 @@
+/**
+ * @file
+ * @copyright 2026
+ * @license MIT
+ */
+
+@use 'sass:color';
+
+// Casing
+$casing: #2c3a4d;
+$casing-text: #e6ebf2;
+$key: #43566e;
+$key-light: #66798f;
+$key-dark: #161d27;
+$bezel: #161b22;
+
+// Amber screen, one hue at several brightness levels
+$screen: #17100a;
+$amber: #f0a94e;
+$amber-bright: #ffe0ad;
+$amber-dim: #b98545;
+$amber-header: #3a2710;
+$amber-line: #33230f;
+$amber-hover: #261a0c;
+$amber-selected: #5a3a12;
+
+// Thermal paper
+$paper: #efe6d2;
+$ink: #2b2416;
+$ink-label: #6b5f45;
+
+$raised: $key-light $key-dark $key-dark $key-light;
+$recessed: $key-dark $key $key $key-dark;
+
+.AuditConsole {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  --button-disabled-opacity: 1;
+  --button-background-disabled: #{color.adjust($key, $lightness: -8%)};
+
+  background-color: $casing;
+  color: $casing-text;
+
+  .Button,
+  .Dropdown__control {
+    margin: 0;
+    background-color: $key;
+    color: $casing-text;
+    border: 2px solid;
+    border-color: $raised;
+    border-radius: 2px;
+
+    &:hover {
+      background-color: color.adjust($key, $lightness: 5%);
+    }
+
+    &:active {
+      border-color: $key-dark $key-light $key-light $key-dark;
+    }
+  }
+
+  .Dropdown__control {
+    height: auto;
+  }
+
+  .Button--disabled {
+    color: rgba($casing-text, 0.6);
+  }
+
+  &__main {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    min-height: 0;
+    padding: 8px;
+  }
+
+  &__bezel {
+    flex: 1;
+    min-width: 0;
+    padding: 6px;
+    background-color: $bezel;
+    border: 2px solid;
+    border-color: $recessed;
+    border-radius: 8px;
+  }
+
+  &__screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 8px 6px;
+    background-color: $screen;
+    border: 2px solid #000;
+    border-radius: 10px;
+    color: $amber;
+    font-family: var(--font-family-mono);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  &__status {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px;
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) 170px;
+    gap: 12px;
+    padding: 5px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  // The gutter keeps the header aligned with the scrolling entries.
+  &__header,
+  &__entries {
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: $amber-selected $screen;
+  }
+
+  &__header {
+    flex-shrink: 0;
+    margin: 6px 0 2px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+    overflow-y: hidden;
+    background-color: $amber-header;
+  }
+
+  &__entries {
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__entry {
+    border-bottom: 1px solid $amber-line;
+    cursor: var(--cursor-pointer);
+
+    b {
+      color: $amber-bright;
+    }
+
+    &:hover {
+      background-color: $amber-hover;
+    }
+
+    &:focus-visible {
+      outline: 1px solid $amber;
+      outline-offset: -1px;
+    }
+
+    &--selected,
+    &--selected:hover {
+      background-color: $amber-selected;
+    }
+  }
+
+  &__dim {
+    color: $amber-dim;
+  }
+
+  &__entry--selected &__dim {
+    color: $amber;
+  }
+
+  &__subline {
+    padding-left: 16px;
+  }
+
+  &__empty {
+    padding: 12px 8px;
+  }
+
+  &__prompt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px 0;
+    white-space: nowrap;
+  }
+
+  &__search {
+    background-color: transparent;
+    border-color: transparent;
+    color: $amber-bright;
+
+    &:focus {
+      border-color: $amber-selected;
+    }
+
+    &::placeholder {
+      color: $amber-dim;
+      font-style: normal;
+    }
+  }
+
+  &__slip {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 240px;
+    min-height: 0;
+  }
+
+  &__slot {
+    flex: none;
+    height: 10px;
+    background-color: #0e1116;
+    border: 2px solid $key-dark;
+  }
+
+  &__paper {
+    min-height: 0;
+    margin: 0 9px;
+    padding: 14px 12px;
+    overflow-y: auto;
+    background-color: $paper;
+    border-bottom: 2px dashed #9b8f74;
+    color: $ink;
+    font-family: var(--font-family-mono);
+    line-height: 1.5;
+    scrollbar-width: thin;
+    user-select: text;
+  }
+
+  &__paperTitle {
+    margin-bottom: 6px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #8a7f66;
+    font-weight: bold;
+    text-align: center;
+  }
+
+  &__paperRow {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  &__paperLabel {
+    color: $ink-label;
+  }
+
+  &__slipButtons {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px 8px;
+  }
+
+  &__controlGroup {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    .Dropdown {
+      margin: 0;
+    }
+  }
+
+  // Also used in the title bar, outside of the console itself.
+  &__led {
+    --lit-color: #8fbf7a;
+    --unlit-color: #8fbf7a;
+
+    display: inline-block;
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border: 1px solid #111;
+    box-shadow: 0 0 4px var(--lit-color);
+
+    &--busy {
+      --lit-color: #f0a94e;
+      --unlit-color: #f0a94e;
+    }
+  }
+
+  &__recording {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 8px;
+  }
+}

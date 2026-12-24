@@ -1,7 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AuditConsole, type AuditConsoleData } from './AuditConsole';
+import {
+  AuditConsole,
+  type AuditConsoleData,
+  type AuditLogEntry,
+} from './AuditConsole';
 
 const mockAct = vi.fn();
 let mockData: AuditConsoleData;
@@ -13,7 +17,38 @@ vi.mock('../backend', () => ({
   }),
 }));
 
+const baseEntry: AuditLogEntry = {
+  id: 1,
+  timestamp: '2053-01-01T12:34:56Z',
+  display_time: '12:34:56',
+  app: 'SecMate',
+  action: 'EDIT',
+  actor: 'John Doe',
+  actor_job: 'Security Officer',
+  terminal_name: 'Security computer',
+  location: 'Security Wing',
+  database: 'Security',
+  target: 'a1b2c3: Jane Smith',
+  field: 'Criminal Status',
+  old_value: 'None',
+  new_value: 'Arrest',
+  amount: null,
+  reason: null,
+  details: null,
+  detail_rows: [
+    { label: 'Record', value: 'a1b2c3: Jane Smith' },
+    { label: 'Logged in as', value: 'John Doe, Security Officer' },
+    { label: 'Location', value: 'Security Wing' },
+  ],
+};
+
+const noChange = { field: null, old_value: null, new_value: null };
+
+const getRow = () => screen.getAllByRole('button', { pressed: false })[0];
+
 describe('AuditConsole', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
     mockAct.mockReset();
     mockData = {
@@ -33,25 +68,7 @@ describe('AuditConsole', () => {
         Budget: ['BUDGET_TRANSFER', 'PAYROLL_TOGGLE'],
       },
       page_size: 25,
-      entries: [
-        {
-          id: 1,
-          timestamp: '2053-01-01T12:34:56Z',
-          display_time: '12:34:56',
-          app: 'SecMate',
-          action: 'EDIT',
-          actor: 'John Doe',
-          actor_job: 'Security Officer',
-          terminal_name: 'Security computer',
-          location: 'Security Wing',
-          database: 'Security',
-          target: 'Jane Smith (a1b2c3)',
-          field: 'Criminal Status',
-          old_value: 'None',
-          new_value: 'Arrest',
-          details: null,
-        },
-      ],
+      entries: [baseEntry],
       total_count: 1,
       filtered_count: 1,
       page: 1,
@@ -67,15 +84,92 @@ describe('AuditConsole', () => {
     };
   });
 
-  it('renders audit entries with credentials, location, and diff', () => {
+  it('describes an edit as a sentence with the labelled change', () => {
     render(<AuditConsole />);
 
-    expect(screen.getByText('John Doe')).toBeDefined();
+    const row = getRow();
+    expect(row.textContent).toContain("Edited Jane Smith's security record");
+    expect(row.textContent).toContain('Criminal Status: None \u2192 Arrest');
+    expect(row.textContent).toContain('John Doe');
+    expect(row.textContent).not.toContain('a1b2c3');
+  });
+
+  it.each<[string, Partial<AuditLogEntry>, string]>([
+    [
+      'fines',
+      {
+        action: 'CITATION_ISSUE',
+        database: 'Fine',
+        target: 'Rex Ford',
+        amount: '500\u2abd',
+        reason: 'Broke a window',
+      },
+      'Fined Rex Ford 500\u2abdReason: Broke a window',
+    ],
+    [
+      'tickets',
+      { action: 'CITATION_ISSUE', database: 'Ticket', target: 'Rex Ford' },
+      'Issued ticket to Rex Ford',
+    ],
+    [
+      'closed warrants',
+      {
+        action: 'CITATION_CLOSE',
+        database: 'Arrest Warrant',
+        target: 'Rex Ford',
+        reason: 'Time served',
+      },
+      'Closed arrest warrant for Rex FordResolution: Time served',
+    ],
+    [
+      'transfers',
+      {
+        action: 'BUDGET_TRANSFER',
+        database: 'Budget',
+        target: 'Payroll -> Research',
+        amount: '2000\u2abd',
+      },
+      'Transferred 2000\u2abd from Payroll to Research',
+    ],
+    [
+      'payroll changes',
+      {
+        action: 'PAYROLL_TOGGLE',
+        database: 'Budget',
+        target: 'Station Payroll',
+        old_value: 'Active',
+        new_value: 'Suspended',
+      },
+      'Suspended the station payrollPayroll: Active \u2192 Suspended',
+    ],
+    [
+      'bonuses',
+      {
+        action: 'BONUS_ISSUE',
+        database: 'Bank',
+        target: 'Research',
+        amount: '100\u2abd each',
+      },
+      'Issued bonus to Research, 100\u2abd each',
+    ],
+  ])('describes %s as a sentence', (_name, overrides, expected) => {
+    mockData.entries = [{ ...baseEntry, ...noChange, ...overrides }];
+    render(<AuditConsole />);
+
+    expect(getRow().textContent).toContain(expected);
+  });
+
+  it('only shows the paper slip while an entry is selected', () => {
+    render(<AuditConsole />);
+    expect(screen.queryByText('Entry #1')).toBeNull();
+
+    fireEvent.click(getRow());
+    expect(screen.getByText('Entry #1')).toBeDefined();
+    expect(screen.getByText('John Doe, Security Officer')).toBeDefined();
     expect(screen.getByText('Security Wing')).toBeDefined();
-    expect(screen.getByText('Jane Smith (a1b2c3)')).toBeDefined();
-    expect(screen.getByText('Criminal Status')).toBeDefined();
-    expect(screen.getByText('None')).toBeDefined();
-    expect(screen.getByText('Arrest')).toBeDefined();
+
+    fireEvent.click(screen.getByText('Tear off'));
+    expect(screen.queryByText('Entry #1')).toBeNull();
   });
 
   it('shows empty state when no entries exist', () => {
@@ -92,6 +186,7 @@ describe('AuditConsole', () => {
 
   it('dispatches print_entry when print button is clicked', () => {
     const { container } = render(<AuditConsole />);
+    fireEvent.click(getRow());
 
     const printButton = container
       .querySelector('.fa-print')
